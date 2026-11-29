@@ -1318,11 +1318,11 @@ async function drawDrawer(){
   if(ro){footer.append(el('span',{class:'ro-note grow',text:'Lesemodus'}),el('button',{class:'btn',onclick:closeDrawer},'Schließen'))}
   else{
     const saveBtn=el('button',{class:'btn primary',onclick:()=>saveBooking(saveBtn)},isNew?'Buchung anlegen':'Speichern');
-    footer.append(
+    footer.append(...[
       isNew?null:el('button',{class:'btn danger',onclick:()=>{confirmBox.replaceChildren(el('div',{class:'confirm'},el('span',{text:'Buchung wirklich löschen?'}),el('button',{class:'btn small danger',onclick:()=>deleteBooking()},'Löschen'),el('button',{class:'btn small',onclick:()=>confirmBox.replaceChildren()},'Abbrechen')))}},'Löschen'),
       el('span',{class:'grow'}),
       !isNew&&billingReady?el('button',{class:'btn',onclick:()=>{const id=editing.id;closeDrawer();openInvoiceDrawer({bookingId:id})}},'Rechnung schreiben'):null,
-      el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),saveBtn);
+      el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),saveBtn].filter(Boolean));
   }
   const drawer=el('div',{class:'drawer',role:'dialog','aria-modal':'true','aria-labelledby':'d-title'},
     el('header',{},el('h2',{id:'d-title',text:isNew?'Neue Buchung':(d.company||'Buchung')}),el('button',{class:'btn small',onclick:closeDrawer,'aria-label':'Schließen'},'✕')),
@@ -1377,6 +1377,7 @@ async function saveBooking(btn){
   if(error||!data||!data.length){
     btn.disabled=false;
     if(!error||error.code==='42501'){toast('Du hast für diesen Plan nur Leserechte.');return}
+    if(/bookings_check/.test(error.message||'')){toast('Die Datenbank erlaubt noch keine Buchung mit nur einer Nacht. Bitte SQL 16 in Supabase ausführen.');return}
     toast('Speichern hat nicht geklappt: '+error.message);return;
   }
   if(!editing.id&&editing.linkInvoice){
