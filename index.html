@@ -182,6 +182,42 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
   .ivf .l-kind{grid-area:kind}.ivf .l-txt{grid-area:txt}.ivf .l-qty{grid-area:qty}.ivf .l-pr{grid-area:pr}.ivf .l-vat{grid-area:vat}.ivf .l-del{grid-area:del;justify-self:end}.ivf .l-amt{grid-area:amt;justify-self:end;font-weight:600}
 }
 @media (max-width:520px){.ivf .two{grid-template-columns:1fr}}
+/* Wohnungsabnahmen */
+.ab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
+.ab-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;padding:14px 16px;border-radius:16px;border:1px solid var(--glass-line,var(--line));background:var(--surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .15s,transform .15s}
+.ab-card:hover{border-color:rgba(231,163,62,.55)}.ab-card:focus-visible{outline:2px solid var(--gold,var(--accent));outline-offset:2px}
+.ab-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ab-unit{font-weight:650}
+.ab-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin-top:4px}
+.ab-items{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty-card{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--glass-line,var(--line));border-radius:16px}
+.ab-items-edit{display:grid;gap:10px}
+.ab-item{display:grid;gap:8px;padding:10px;border:1px solid var(--glass-line,var(--line));border-radius:12px;background:rgba(255,255,255,.03)}
+.ab-row{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 96px 78px 36px;gap:8px;align-items:center}
+.ab-row input,.ab-row select,.ab-item>input{height:40px;box-sizing:border-box;padding:0 10px;font-size:15px;min-width:0;width:100%;border:1px solid var(--glass-line,var(--line));border-radius:10px;background:rgba(255,255,255,.06);color:var(--fg)}
+.ab-row select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9c1c6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:10px}
+.ab-row select option{color:#111}
+.ab-row input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.ab-no{font-size:12px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.ab-del{height:36px;width:36px;padding:0;display:grid;place-items:center}
+.ab-learn{font-size:12px;color:var(--gold,var(--accent))}.ab-learn[hidden]{display:none}
+.ab-photos{display:flex;flex-wrap:wrap;gap:8px}
+.ab-ph{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.06);display:grid;place-items:center}
+.ab-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ab-phx{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0}
+.ab-addph{width:72px;height:72px;border-radius:10px;border:1px dashed var(--glass-line,var(--line));display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--gold,var(--accent));cursor:pointer}
+.ab-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-top:4px;font-size:14px}
+.ab-sum span{color:var(--muted)}
+@media (max-width:640px){
+  .ab-row{grid-template-columns:22px minmax(0,1fr) 36px;grid-template-areas:"no t del" ". q q";}
+  .ab-row>.ab-no{grid-area:no}.ab-row>input[list]{grid-area:t}.ab-row>.ab-del{grid-area:del}
+  .ab-row>input[type=number],.ab-row>select{grid-row:2}
+  .ab-row{grid-template-columns:22px 1fr 1fr 1fr 36px;grid-template-areas:none}
+  .ab-row>input[list]{grid-column:2/5;grid-row:1}.ab-row>.ab-del{grid-column:5;grid-row:1}.ab-row>.ab-no{grid-column:1;grid-row:1}
+  .ab-row>input[type=number]:nth-of-type(2){grid-column:2;grid-row:2}
+  .ab-row>input[type=number]:nth-of-type(3){grid-column:3;grid-row:2}
+  .ab-row>select{grid-column:4/6;grid-row:2}
+}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -509,6 +545,7 @@ body{background:
     <button class="nav-item" role="tab" id="tab-tl" data-view="tl" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18M7 3v4M12 10v4M16 17v4"/></svg><span>Belegungsplan</span></button>
     <button class="nav-item" role="tab" id="tab-ls" data-view="ls" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Buchungen</span></button>
     <button class="nav-item" role="tab" id="tab-rg" data-view="rg" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></svg><span>Rechnungen</span></button>
+    <button class="nav-item" role="tab" id="tab-ab" data-view="ab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span>Abnahmen</span></button>
   </nav>
   <div class="side-lbl" id="side-act-lbl" hidden>Aktionen</div>
   <div class="side-act">
@@ -638,6 +675,21 @@ body{background:
     </div>
     <div id="rg-note"></div>
     <div class="tbl-wrap"><table id="rg-table"><thead id="rg-head"></thead><tbody id="rg-body"></tbody></table></div>
+  </section>
+
+  <section class="view" id="view-ab" hidden>
+    <div class="filters">
+      <div class="seg" id="ab-seg">
+        <button data-f="open" aria-pressed="true">Offen</button>
+        <button data-f="done" aria-pressed="false">Abgerechnet</button>
+        <button data-f="all" aria-pressed="false">Alle</button>
+      </div>
+      <input class="search" id="ab-q" type="search" placeholder="Wohnung, Firma oder Mangel suchen">
+      <span class="grow"></span>
+      <button class="btn small primary" id="btn-abnew" hidden>+ Abnahme</button>
+    </div>
+    <div id="ab-note"></div>
+    <div class="ab-list" id="ab-list"></div>
   </section>
 </main>
 </div>
@@ -812,6 +864,7 @@ function changeovers(list){
 let bookings=[];      // aus db
 let loaded=false;
 let canWrite=false;   // nach user.can()
+let canInspect=false; // darf Wohnungsabnahmen eintragen (can_edit oder can_inspect)
 let writeKnown=false;
 const SUPABASE_URL='https://vnodcshiyamfeuwhritb.supabase.co';
 const SUPABASE_KEY='sb_publishable_aBqo3fvhIZ8k0g3rXOY0zQ_L2GsKSVT';
@@ -819,7 +872,7 @@ let sb=null, myId=null, memberNames={}, isMember=false, channel=null;
 const downloads=true; // CSV-Download ist auf der eigenen Seite immer möglich
 const db=true;
 let view='ov', tlMonth=TODAY.slice(0,7), lsFilter='active', lsQuery='';
-try{const v=localStorage.getItem('mafl-view');if(['ov','tl','ls','rg'].includes(v))view=v}catch(e){}
+try{const v=localStorage.getItem('mafl-view');if(['ov','tl','ls','rg','ab'].includes(v))view=v}catch(e){}
 
 const $=s=>document.querySelector(s);
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}kids.flat().forEach(c=>c!=null&&e.append(c));return e};
@@ -829,9 +882,9 @@ const unitName=id=>{const u=UNIT[id];return u?(u.label==='Wohnung'?u.addr:u.addr
 /* ===== Rendering ===== */
 function render(){
   document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
-  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen'}[view];
+  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen'}[view];
   $('#btn-new-m').hidden=!canWrite;$('#side-act-lbl').hidden=!canWrite;
-  ['ov','tl','ls','rg'].forEach(v=>$('#view-'+v).hidden=v!==view);
+  ['ov','tl','ls','rg','ab'].forEach(v=>$('#view-'+v).hidden=v!==view);
   $('#btn-new').hidden=!canWrite;
   $('#btn-inv').hidden=!canWrite;
   $('#btn-dep').hidden=!canWrite;
@@ -842,6 +895,7 @@ function render(){
   if(view==='tl')renderTimeline();
   if(view==='ls')renderList();
   if(view==='rg')renderBilling();
+  if(view==='ab')renderInspections();
   $('#companies').replaceChildren(...[...new Set(bookings.map(b=>b.company).filter(Boolean))].sort().map(c=>el('option',{value:c})));
 }
 
@@ -2842,12 +2896,15 @@ function drawInvoiceDrawer(){
       fld('iv-booking','Buchung',bookingSel,el('div',{class:'hint',text:'Wohnung, Zeitraum und Preis kommen aus der Buchung. „Rechnung geschrieben bis“ wird danach automatisch gesetzt.'})),
       el('div',{class:'two'},fld('iv-unit','Wohnung',unitSel,el('div',{class:'hint',text:'Absender: '+(owner()||'—')})),
         el('div',{class:'field'},custLabel,custSel,custHint))),
+    d.inspectionId?card('Leistungsdatum',
+      el('div',{class:'two'},fld('iv-from','Datum der Abnahme',fromIn),fld('iv-to','bis (einschließlich)',toIn)),
+      el('div',{class:'hint',text:'Schäden aus der Wohnungsabnahme. Es wird keine Beherbergungsabgabe berechnet und keine Buchung verändert.'})):
     card('Leistungszeitraum',
       el('div',{class:'two'},fld('iv-from','Leistung von',fromIn),fld('iv-to','bis (einschließlich)',toIn)),
       presets?el('div',{class:'qrow'},el('span',{class:'qlbl',text:'Schnellwahl'}),presets):null,
       el('div',{class:'perrow'},perHint,el('label',{class:'check',for:'iv-dep'},depCb,depLabel)),
       extHint),
-    card('Positionen',bk?priceSrc(bk):null,linesBox,lodgeBox),
+    card('Positionen',bk?priceSrc(bk):null,linesBox,d.inspectionId?null:lodgeBox),
     el('div',{class:'ivbottom'},
       card('Zahlung & Hinweis',fld('iv-pay','Zahlungsziel (Tage)',payIn,payHint),fld('iv-notes','Hinweis auf der Rechnung',notes)),
       el('section',{class:'ivcard ivsum'},el('h3',{text:'Summe'}),sum,nextNo)),
@@ -2887,11 +2944,13 @@ function buildDraftInvoice(preview){
     notes:(d.notes||'').trim(),interest_note:bset?.interest_note||'',is_storno:false,preview};
 }
 async function createInvoice(inv){
-  const payload={...inv};delete payload.number;delete payload.preview;delete payload.interest_note;delete payload.invoice_date;delete payload.due_date;delete payload.issuer_snapshot;
+  const inspId=invDraft?.inspectionId||null, inspLines=(invDraft?.lines||[]).map(l=>({...l}));
+  const payload={...inv,lines:(inv.lines||[]).map(l=>{const x={...l};delete x.inspItemId;return x})};delete payload.number;delete payload.preview;delete payload.interest_note;delete payload.invoice_date;delete payload.due_date;delete payload.issuer_snapshot;
   const {data,error}=await sb.rpc('create_invoice',{p:payload});
   if(error||!data){toast('Rechnung konnte nicht erstellt werden: '+(error?.message||'unbekannter Fehler'));closeDrawer();await loadBookings();return}
   const row=data;
   if(invDraft?.draftId)await deleteDraft(invDraft.draftId);
+  if(inspId)await linkInspectionInvoice(inspId,row.id,inspLines);
   const ok=await storeInvoicePdf(row);
   if(inv.booking_id){const b=bookings.find(x=>x.id===inv.booking_id);
     const lastNight=inv.period_end;
@@ -3454,6 +3513,245 @@ $('#auth-form').addEventListener('submit',async e=>{
 $('#btn-logout').addEventListener('click',async()=>{await sb.auth.signOut()});
 
 // Supabase liefert pro Abfrage höchstens 1000 Zeilen – deshalb seitenweise laden
+/* ===== Wohnungsabnahmen ===== */
+let inspections=[], inspReady=false, abFilter='open', abQuery='';
+const inspSum=ins=>r2(ins.items.reduce((s,i)=>s+(i.price==null||i.price===''?0:r2((+i.qty||0)*(+i.price))),0));
+const normTitle=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim();
+async function loadInspections(){
+  const [a,b]=await Promise.all([fetchAll(()=>sb.from('inspections').select('*').order('inspected_on',{ascending:false}).order('id')),
+    fetchAll(()=>sb.from('inspection_items').select('*').order('inspection_id').order('pos').order('id'))]);
+  inspReady=!a.error&&!b.error;
+  if(!inspReady){inspections=[];return}
+  const by={};b.data.forEach(it=>(by[it.inspection_id]=by[it.inspection_id]||[]).push({...it,qty:+it.qty,price:it.price==null?null:+it.price,vat:+it.vat,photos:it.photos||[]}));
+  inspections=a.data.map(x=>({...x,items:by[x.id]||[]}));
+}
+// Gelernte Preise: zuletzt verwendeter Preis je Bezeichnung (aus Abnahmen und geschriebenen Rechnungen)
+function learnedPrices(exceptId){
+  const m={};
+  const put=(title,price,vat,date,src)=>{const k=normTitle(title);if(!k||price==null||price===''||!(+price>=0))return;
+    if(!m[k]||date>m[k].date)m[k]={title:String(title).trim(),price:+price,vat:+vat,date,src}};
+  inspections.forEach(ins=>{if(ins.id===exceptId)return;ins.items.forEach(it=>put(it.title,it.price,it.vat,ins.inspected_on+'T'+(ins.updated_at||''),'Abnahme '+fmt(ins.inspected_on)))});
+  invoices.forEach(i=>{if(i.is_storno||!Array.isArray(i.lines))return;i.lines.forEach(l=>{if(['repair','other','clean2'].includes(l.kind))put(String(l.text||'').split(' – ')[0],l.price,l.vat,(i.invoice_date||'')+'T','Rechnung '+i.number)})});
+  return m;
+}
+function inspStatus(ins){
+  if(ins.invoice_id){const i=invoices.find(x=>x.id===ins.invoice_id);return{k:'done',el:el('span',{class:'pill ok',text:i?'Rechnung '+i.number:'Abgerechnet'})}}
+  if(!ins.items.length)return{k:'done',el:el('span',{class:'pill info',text:'Ohne Mängel'})};
+  return{k:'open',el:el('span',{class:'pill warn',text:'Offen'})};
+}
+function renderInspections(){
+  document.querySelectorAll('#ab-seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===abFilter));
+  $('#btn-abnew').hidden=!canInspect||!inspReady;
+  const note=$('#ab-note');note.replaceChildren();
+  if(!inspReady){note.append(el('div',{class:'notice',text:'Die Abnahmen sind noch nicht eingerichtet. Bitte SQL 17 (Wohnungsabnahmen) in Supabase ausführen.'}));$('#ab-list').replaceChildren();return}
+  const q=abQuery.trim().toLowerCase(), units=new Set(SU().map(u=>u.id));
+  let list=inspections.filter(x=>units.has(x.unit_id)).filter(x=>abFilter==='all'||inspStatus(x).k===abFilter);
+  if(q)list=list.filter(x=>unitName(x.unit_id).toLowerCase().includes(q)||(x.company||'').toLowerCase().includes(q)||x.items.some(i=>(i.title||'').toLowerCase().includes(q)));
+  list.sort((a,b)=>a.inspected_on<b.inspected_on?1:a.inspected_on>b.inspected_on?-1:((a.created_at||'')<(b.created_at||'')?1:-1));
+  const box=$('#ab-list');
+  if(!list.length){box.replaceChildren(el('div',{class:'empty-card',text:inspections.length?'Keine Abnahmen für diesen Filter.':(canInspect?'Noch keine Abnahmen. Lege die erste über „+ Abnahme“ an.':'Noch keine Abnahmen eingetragen.')}));return}
+  box.replaceChildren(...list.map(ins=>{
+    const st=inspStatus(ins),sum=inspSum(ins),photos=ins.items.reduce((s,i)=>s+i.photos.length,0),unpriced=ins.items.filter(i=>i.price==null).length;
+    return el('button',{class:'ab-card',type:'button',onclick:()=>openInspection(ins.id)},
+      el('div',{class:'ab-top'},el('b',{class:'num',text:fmt(ins.inspected_on)}),st.el),
+      el('div',{class:'ab-unit',text:unitName(ins.unit_id)}),
+      el('div',{class:'s',text:ins.company||'Ohne Firma'}),
+      el('div',{class:'ab-meta'},
+        el('span',{text:ins.items.length?ins.items.length+' '+(ins.items.length===1?'Mangel':'Mängel'):'keine Mängel'}),
+        photos?el('span',{text:photos+' '+(photos===1?'Foto':'Fotos')}):null,
+        ins.items.length?el('span',{class:'num',text:eur2(sum)+' netto'+(unpriced?' · '+unpriced+' ohne Preis':'')}):null),
+      ins.items.length?el('div',{class:'ab-items',text:ins.items.slice(0,4).map(i=>(+i.qty!==1?num2(+i.qty).replace(',00','')+'× ':'')+i.title).join(' · ')+(ins.items.length>4?' …':'')}):null);
+  }));
+}
+document.querySelectorAll('#ab-seg button').forEach(b=>b.addEventListener('click',()=>{abFilter=b.dataset.f;renderInspections()}));
+$('#ab-q').addEventListener('input',e=>{abQuery=e.target.value;renderInspections()});
+$('#btn-abnew').addEventListener('click',()=>openInspection(null));
+
+// Buchung zur Abnahme: wer zuletzt vor dem Datum ausgezogen ist bzw. zu dem Datum drin war
+function bookingForInspection(uid,date){
+  const list=bookings.filter(b=>b.unitId===uid&&b.state!=='reserved'&&b.start<=date);
+  const score=b=>{const ld=lastDay(b);if(!ld||ld>=date)return 0;return diff(ld,date)};
+  return list.filter(b=>score(b)<=45).sort((a,b)=>score(a)-score(b)||(a.start<b.start?1:-1))[0]||null;
+}
+let inspEdit=null;
+async function openInspection(id){
+  const ins=id?inspections.find(x=>x.id===id):null;
+  if(id&&!ins)return;
+  const ro=!canInspect||!!ins?.invoice_id;
+  const uid=ins?.unit_id||(SU()[0]||UNITS[0]).id;
+  inspEdit={id:ins?.id||null,ro,unit_id:uid,inspected_on:ins?.inspected_on||TODAY,booking_id:ins?.booking_id||'',company:ins?.company||'',notes:ins?.notes||'',invoice_id:ins?.invoice_id||null,
+    items:(ins?.items||[]).map(i=>({...i,photos:[...i.photos],newFiles:[]})),removedPhotos:[],urls:{}};
+  if(!ins){const b=bookingForInspection(uid,TODAY);if(b){inspEdit.booking_id=b.id;inspEdit.company=b.company}}
+  editing={id:null,inspection:true};
+  drawInspection();
+  const paths=inspEdit.items.flatMap(i=>i.photos);
+  if(paths.length){const {data}=await sb.storage.from('abnahmen').createSignedUrls(paths,3600);
+    if(data&&editing?.inspection){data.forEach(x=>{if(x.signedUrl)inspEdit.urls[x.path]=x.signedUrl});drawInspection()}}
+}
+function drawInspection(){
+  const d=inspEdit,ro=d.ro,learned=learnedPrices(d.id);
+  const scroll=$('#drawer-root .drawer .body')?.scrollTop||0;
+  const unitSel=el('select',{id:'ab-unit',disabled:ro},...allowedBuildings().map(bld=>el('optgroup',{label:bld.name},...bld.units.map(([u,label])=>el('option',{value:u,text:label==='Wohnung'?bld.name:label})))));
+  unitSel.value=d.unit_id;
+  const dateIn=el('input',{type:'date',id:'ab-date',value:d.inspected_on,disabled:ro});
+  const autoBooking=()=>{const b=bookingForInspection(d.unit_id,d.inspected_on);d.booking_id=b?.id||'';if(b)d.company=b.company;drawInspection()};
+  unitSel.addEventListener('change',()=>{d.unit_id=unitSel.value;autoBooking()});
+  dateIn.addEventListener('change',()=>{if(dateIn.value){d.inspected_on=dateIn.value;autoBooking()}});
+  const cands=bookings.filter(b=>b.unitId===d.unit_id&&b.state!=='reserved').sort((a,b)=>a.start<b.start?1:-1);
+  const shown=cands.filter((b,ix)=>ix<6||b.id===d.booking_id);
+  const bkSel=el('select',{id:'ab-booking',disabled:ro},el('option',{value:'',text:'Ohne Buchung'}),...shown.map(b=>el('option',{value:b.id,text:(b.company||'Ohne Firma')+' · '+fmt(b.start)+' – '+endTxt(b)})));
+  bkSel.value=d.booking_id||'';
+  bkSel.addEventListener('change',()=>{d.booking_id=bkSel.value;const b=bookings.find(x=>x.id===d.booking_id);if(b)d.company=b.company;drawInspection()});
+  const coIn=el('input',{type:'text',id:'ab-company',value:d.company,list:'companies',placeholder:'Firma, der die Mängel berechnet werden',disabled:ro,autocomplete:'off'});
+  coIn.addEventListener('input',()=>d.company=coIn.value);
+  const titles=Object.values(learned).sort((a,b)=>a.title.localeCompare(b.title,'de'));
+  const dl=el('datalist',{id:'ab-titles'},...titles.map(t=>el('option',{value:t.title})));
+  // Mängel
+  const itemsBox=el('div',{class:'ab-items-edit'});
+  const sumBox=el('div',{class:'ab-sum'});
+  const updSum=()=>{const net=r2(d.items.reduce((s,i)=>s+(i.price===''||i.price==null?0:r2((+i.qty||0)*(+i.price))),0));
+    const vat=r2(d.items.reduce((s,i)=>s+(i.price===''||i.price==null?0:r2((+i.qty||0)*(+i.price))*(+i.vat||0)/100),0));
+    const miss=d.items.filter(i=>i.price===''||i.price==null).length;
+    sumBox.replaceChildren(el('span',{text:d.items.length+' '+(d.items.length===1?'Mangel':'Mängel')+(miss?' · '+miss+' ohne Preis':'')}),el('b',{class:'num',text:eur2(net)+' netto · '+eur2(r2(net+vat))+' brutto'}))};
+  const applyLearned=(it,hint)=>{const l=learned[normTitle(it.title)];
+    if(l)it.title=l.title;
+    if(l&&(it.price===''||it.price==null)){it.price=l.price;it.vat=l.vat;it._learned=l}
+    else if(!l)it._learned=null};
+  const drawItems=()=>{
+    itemsBox.replaceChildren(...d.items.map((it,ix)=>{
+      const t=el('input',{type:'text',list:'ab-titles',value:it.title||'',placeholder:'z. B. Matratze',disabled:ro,'aria-label':'Mangel',autocomplete:'off'});
+      const q=el('input',{type:'number',min:'0',step:'1',inputmode:'decimal',value:it.qty??1,disabled:ro,'aria-label':'Menge'});
+      const pr=el('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal',value:it.price??'',placeholder:'Preis',disabled:ro,'aria-label':'Einzelpreis netto'});
+      const vat=el('select',{disabled:ro,'aria-label':'USt.'},...[19,7,0].map(v=>el('option',{value:String(v),text:v+' %'})));vat.value=String(+it.vat);
+      const note=el('input',{type:'text',value:it.note||'',placeholder:'Notiz (optional), z. B. Brandfleck',disabled:ro,'aria-label':'Notiz'});
+      const hint=el('div',{class:'ab-learn'});
+      const showHint=()=>{const l=learned[normTitle(it.title)];hint.textContent=l?'Zuletzt berechnet: '+eur2(l.price)+' netto, '+l.vat+' % ('+l.src+')':'';hint.hidden=!l};
+      t.addEventListener('input',()=>{it.title=t.value;showHint()});
+      t.addEventListener('change',()=>{it.title=t.value.trim();const before=it.price;applyLearned(it);t.value=it.title;if(it.price!==before){pr.value=it.price;vat.value=String(+it.vat);updSum()}showHint()});
+      q.addEventListener('input',()=>{it.qty=q.value;updSum()});
+      pr.addEventListener('input',()=>{it.price=pr.value===''?'':+pr.value;updSum()});
+      vat.addEventListener('change',()=>{it.vat=+vat.value;updSum()});
+      note.addEventListener('input',()=>it.note=note.value);
+      const thumbs=el('div',{class:'ab-photos'},
+        ...it.photos.map(pth=>el('div',{class:'ab-ph'},d.urls[pth]?el('a',{href:d.urls[pth],target:'_blank',rel:'noopener'},el('img',{src:d.urls[pth],alt:'Foto'})):el('span',{class:'s',text:'Foto'}),
+          ro?null:el('button',{type:'button',class:'ab-phx','aria-label':'Foto entfernen',onclick:()=>{it.photos=it.photos.filter(x=>x!==pth);d.removedPhotos.push(pth);drawItems()}},'✕'))),
+        ...it.newFiles.map((f,fi)=>el('div',{class:'ab-ph'},el('img',{src:f.url,alt:'Neues Foto'}),
+          el('button',{type:'button',class:'ab-phx','aria-label':'Foto entfernen',onclick:()=>{URL.revokeObjectURL(f.url);it.newFiles.splice(fi,1);drawItems()}},'✕'))),
+        ro?null:(()=>{const fi=el('input',{type:'file',accept:'image/*',multiple:true,hidden:true});
+          fi.addEventListener('change',()=>{[...fi.files].forEach(f=>it.newFiles.push({file:f,url:URL.createObjectURL(f)}));drawItems()});
+          return el('label',{class:'ab-addph'},fi,el('span',{text:'+ Foto'}))})());
+      showHint();
+      return el('div',{class:'ab-item'},
+        el('div',{class:'ab-row'},el('span',{class:'ab-no',text:String(ix+1)}),t,q,pr,vat,ro?null:el('button',{type:'button',class:'btn small ab-del','aria-label':'Mangel entfernen',onclick:()=>{d.items.splice(ix,1);drawItems();updSum()}},'✕')),
+        hint,note,thumbs);
+    }));
+    if(!d.items.length)itemsBox.append(el('div',{class:'hint',text:ro?'Keine Mängel eingetragen.':'Noch keine Mängel. Ohne Mängel einfach speichern – dann ist die Abnahme als „ohne Mängel“ dokumentiert.'}));
+  };
+  const addItem=title=>{const it={title:title||'',qty:1,price:'',vat:19,note:'',photos:[],newFiles:[]};if(title)applyLearned(it);d.items.push(it);drawItems();updSum();
+    setTimeout(()=>{const ins=itemsBox.querySelectorAll('.ab-item input[list]');const last=ins[ins.length-1];if(last&&!title)last.focus()},0)};
+  const freq={},names={};inspections.forEach(x=>x.items.forEach(i=>{const k=normTitle(i.title);if(k){freq[k]=(freq[k]||0)+1;names[k]=names[k]||i.title.trim()}}));
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>learned[k]?.title||names[k]);
+  const quick=ro?null:el('div',{class:'qrow'},el('button',{type:'button',class:'btn small primary',onclick:()=>addItem('')},'+ Mangel'),
+    ...top.map(t=>el('button',{type:'button',class:'btn small',onclick:()=>addItem(t)},t)));
+  drawItems();updSum();
+  const notes=el('textarea',{id:'ab-notes',rows:'3',disabled:ro,placeholder:'Allgemeine Notizen zur Abnahme (z. B. Zählerstände, Schlüssel)'});notes.value=d.notes;notes.addEventListener('input',()=>d.notes=notes.value);
+  const inv=d.invoice_id?invoices.find(x=>x.id===d.invoice_id):null;
+  const card=(title,...kids)=>el('section',{class:'ivcard'},el('h3',{text:title}),...kids);
+  const body=el('div',{class:'body ivf'},dl,
+    inv?el('div',{class:'notice'},el('span',{text:'Abgerechnet mit Rechnung '+inv.number+'. Die Abnahme kann nicht mehr geändert werden. '}),el('button',{class:'linkbtn',type:'button',onclick:()=>openInvoiceDetail(inv.id)},'Rechnung öffnen')):
+      (d.invoice_id?el('div',{class:'notice',text:'Abgerechnet.'}):null),
+    !canInspect?el('div',{class:'ro-note',text:'Lesemodus – Abnahmen eintragen dürfen nur Mitglieder mit dem Recht „Abnahmen“.'}):null,
+    card('Wohnung & Datum',el('div',{class:'two'},fld('ab-unit','Wohnung',unitSel),fld('ab-date','Datum der Abnahme',dateIn)),
+      el('div',{class:'two'},fld('ab-booking','Buchung',bkSel,el('div',{class:'hint',text:'Wird aus Wohnung und Datum vorgeschlagen.'})),fld('ab-company','Firma',coIn))),
+    card('Mängel',quick,itemsBox,sumBox),
+    card('Notizen',notes));
+  const footer=el('footer',{});
+  if(ro)footer.append(el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Schließen'));
+  else{
+    const save=el('button',{class:'btn primary',onclick:async()=>{save.disabled=true;const ok=await saveInspection();save.disabled=false;if(ok){closeDrawer();toast('Abnahme gespeichert')}}},'Speichern');
+    const invBtn=canWrite&&billingReady?el('button',{class:'btn',onclick:async()=>{invBtn.disabled=true;const ok=await saveInspection();invBtn.disabled=false;if(ok)invoiceFromInspection(inspEdit.id)}},'Speichern & Rechnung erstellen'):null;
+    const confirmBox=el('span');
+    footer.append(...[d.id?el('button',{class:'btn danger',onclick:()=>confirmBox.replaceChildren(el('span',{class:'confirm'},el('span',{text:'Abnahme löschen?'}),el('button',{class:'btn small danger',onclick:()=>deleteInspection()},'Löschen')))},'Löschen'):null,confirmBox,
+      el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),invBtn,save].filter(Boolean));
+  }
+  showDrawer(d.id?'Abnahme '+fmt(d.inspected_on):'Neue Abnahme',body,footer,true);
+  const nb=$('#drawer-root .drawer .body');if(nb)nb.scrollTop=scroll;
+}
+// Fotos verkleinern (max. 1600 px, JPEG), damit Handyfotos schnell hochgeladen sind
+async function shrinkPhoto(file){
+  try{
+    const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));if(blob)return{blob,ext:'jpg',type:'image/jpeg'};
+  }catch(e){}
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase();return{blob:file,ext,type:file.type||'image/jpeg'};
+}
+async function saveInspection(){
+  const d=inspEdit;
+  if(!d.inspected_on){toast('Bitte das Datum der Abnahme eintragen.');return false}
+  d.items=d.items.filter(i=>(i.title||'').trim()||i.newFiles.length||i.photos.length);
+  if(d.items.some(i=>!(i.title||'').trim())){toast('Bitte bei jedem Mangel eine Bezeichnung eintragen.');drawInspection();return false}
+  if(d.items.some(i=>!(+i.qty>0))){toast('Bitte bei jedem Mangel eine Menge über 0 eintragen.');return false}
+  const id=d.id||(crypto.randomUUID?crypto.randomUUID():null);
+  if(!id){toast('Dein Browser ist zu alt für diese Funktion.');return false}
+  const row={unit_id:d.unit_id,inspected_on:d.inspected_on,booking_id:d.booking_id||null,company:(d.company||'').trim(),notes:d.notes||''};
+  const res=d.id?await sb.from('inspections').update(row).eq('id',d.id).select():await sb.from('inspections').insert({id,...row}).select();
+  if(res.error||!res.data?.length){toast(res.error?'Speichern hat nicht geklappt: '+res.error.message:'Du darfst keine Abnahmen eintragen.');return false}
+  d.id=id;
+  // neue Fotos hochladen
+  let failed=0;
+  for(const it of d.items){
+    for(const f of it.newFiles){
+      const ph=await shrinkPhoto(f.file);
+      const path=id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.'+ph.ext;
+      const up=await sb.storage.from('abnahmen').upload(path,ph.blob,{contentType:ph.type,upsert:false});
+      if(up.error){failed++;continue}
+      it.photos.push(path);URL.revokeObjectURL(f.url);
+    }
+    it.newFiles=[];
+  }
+  // Mängel ersetzen
+  const del=await sb.from('inspection_items').delete().eq('inspection_id',id);
+  if(del.error){toast('Mängel konnten nicht gespeichert werden: '+del.error.message);return false}
+  if(d.items.length){
+    const rows=d.items.map((it,ix)=>({inspection_id:id,pos:ix,title:it.title.trim(),qty:+it.qty,price:it.price===''||it.price==null?null:+it.price,vat:+it.vat||0,note:(it.note||'').trim(),photos:it.photos}));
+    const ins=await sb.from('inspection_items').insert(rows).select();
+    if(ins.error){toast('Mängel konnten nicht gespeichert werden: '+ins.error.message);return false}
+    d.items=ins.data.map(x=>({...x,qty:+x.qty,price:x.price==null?null:+x.price,vat:+x.vat,photos:x.photos||[],newFiles:[]}));
+  }
+  if(d.removedPhotos.length){await sb.storage.from('abnahmen').remove(d.removedPhotos);d.removedPhotos=[]}
+  if(failed)toast(failed+(failed===1?' Foto konnte':' Fotos konnten')+' nicht hochgeladen werden.');
+  await loadInspections();render();
+  return true;
+}
+async function deleteInspection(){
+  const d=inspEdit;if(!d.id){closeDrawer();return}
+  const paths=d.items.flatMap(i=>i.photos).concat(d.removedPhotos);
+  const {error}=await sb.from('inspections').delete().eq('id',d.id);
+  if(error){toast('Löschen hat nicht geklappt: '+error.message);return}
+  if(paths.length)await sb.storage.from('abnahmen').remove(paths);
+  closeDrawer();await loadInspections();render();toast('Abnahme gelöscht');
+}
+function invoiceFromInspection(id){
+  const ins=inspections.find(x=>x.id===id);if(!ins)return;
+  if(!ins.items.length){toast('Ohne Mängel gibt es nichts zu berechnen.');return}
+  const b=ins.booking_id?bookings.find(x=>x.id===ins.booking_id):null;
+  const c=matchCustomer(ins.company||b?.company||'');
+  openInvoiceDrawer({draft:{bookingId:'',unitId:ins.unit_id,customerId:c?.id||'',from:ins.inspected_on,to:ins.inspected_on,depart:false,
+    lines:ins.items.map(i=>({kind:'repair',text:i.title+(i.note?' – '+i.note:''),qty:+i.qty,price:i.price==null?'':+i.price,vat:+i.vat,inspItemId:i.id})),
+    payDays:c?c.payment_days:(bset?.default_payment_days??3),exempt:false,exemptNote:'',
+    notes:'Berechnung der Schäden aus der Wohnungsabnahme vom '+fmtL(ins.inspected_on)+(b?' (Aufenthalt '+fmt(b.start)+' – '+endTxt(b)+')':'')+'.',inspectionId:ins.id}});
+  if(!c)toast('Kunde „'+(ins.company||'?')+'“ nicht gefunden – bitte in der Rechnung auswählen.');
+}
+// nach dem Erstellen: Abnahme als abgerechnet markieren und Preise aus der Rechnung übernehmen (zum Lernen)
+async function linkInspectionInvoice(inspectionId,invoiceId,lines){
+  const {error}=await sb.from('inspections').update({invoice_id:invoiceId}).eq('id',inspectionId);
+  if(error){toast('Rechnung erstellt, aber die Abnahme konnte nicht als abgerechnet markiert werden.');return}
+  for(const l of lines.filter(l=>l.inspItemId))
+    await sb.from('inspection_items').update({price:+l.price,vat:+l.vat,qty:+l.qty}).eq('id',l.inspItemId);
+}
+
 async function fetchAll(make){
   let out=[];
   for(let from=0;;from+=1000){
@@ -3474,7 +3772,7 @@ async function loadBookings(){
   {const pr=await fetchAll(()=>sb.from('invoices').select('id,positions').order('id'));posReady=!pr.error;
    if(!pr.error){const m=Object.fromEntries(pr.data.map(r=>[r.id,r.positions]));invoices.forEach(i=>i.positions=m[i.id]||null)}}
   bookings=data.map(fromRow);
-  await loadBilling();
+  await Promise.all([loadBilling(),loadInspections()]);
   loaded=true;render();
   if(editing&&editing.id&&!bookings.find(b=>b.id===editing.id)){closeDrawer();toast('Diese Buchung wurde gelöscht.')}
 }
@@ -3484,11 +3782,12 @@ async function startApp(session){
   if(started===session.user.id)return;
   started=session.user.id;myId=session.user.id;
   $('#auth').hidden=true;$('#app').hidden=false;
-  let {data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners');
+  let {data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners,can_inspect');
+  if(memErr)({data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners'));
   if(memErr)({data:mem}=await sb.from('members').select('user_id,name,can_edit'));
   memberNames=Object.fromEntries((mem||[]).map(m=>[m.user_id,m.name||'']));
   const me=(mem||[]).find(m=>m.user_id===myId);
-  isMember=!!me;canWrite=!!me?.can_edit;writeKnown=true;
+  isMember=!!me;canWrite=!!me?.can_edit;canInspect=canWrite||!!me?.can_inspect;writeKnown=true;
   myOwners=Array.isArray(me?.owners)?OWNERS.filter(o=>me.owners.includes(o)):OWNERS.slice();
   applyOwnerSelect();
   $('#user-name').textContent=me?.name||session.user.email;
@@ -3502,10 +3801,12 @@ async function startApp(session){
     .on('postgres_changes',{event:'*',schema:'public',table:'bookings'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'invoices'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'customers'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'inspections'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'inspection_items'},refresh)
     .subscribe();
 }
 function stopApp(){
-  started=null;bookings=[];loaded=false;isMember=false;canWrite=false;closeDrawer();
+  started=null;bookings=[];loaded=false;isMember=false;canWrite=false;canInspect=false;inspections=[];closeDrawer();
   if(channel){sb.removeChannel(channel);channel=null}
   showAuth('login');
 }
