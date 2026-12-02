@@ -3202,6 +3202,38 @@ function downloadXRechnung(i){const p=xrechnungProblems(i);if(p.length){toast(p[
 
 /* --- Versand per E-Mail: Anhänge werden heruntergeladen, das Mailprogramm öffnet sich vorausgefüllt --- */
 // Direkter Versand aus dem Tool folgt mit dem Mail-Dienst (Etappe 2).
+// Fotodokumentation einer Abnahme als PDF (2 Fotos je Seite, mit Bezeichnung des Mangels)
+async function imgToJpeg(blob){
+  const bmp=await createImageBitmap(blob);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const out=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));return{bytes:new Uint8Array(await out.arrayBuffer()),w:c.width,h:c.height};
+}
+async function buildPhotoPdf(ins,inv){
+  const photos=ins.items.flatMap((it,ix)=>it.photos.map(pth=>({pth,label:(ix+1)+'. '+it.title+(it.note?' – '+it.note:'')})));
+  if(!photos.length)throw new Error('Keine Fotos vorhanden');
+  const {data,error}=await sb.storage.from('abnahmen').createSignedUrls(photos.map(x=>x.pth),600);
+  if(error)throw error;
+  const {PDFDocument,StandardFonts,rgb}=await loadPdfLib();
+  const doc=await PDFDocument.create();const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.setTitle(pdfSafe('Fotodokumentation '+(inv?inv.number:fmtL(ins.inspected_on))));
+  const W=595.28,H=841.89,M=48,boxH=(H-2*M-70)/2-18;
+  let page=null,slot=2,n=0;
+  const head=pg=>{pg.drawText(pdfSafe('Fotodokumentation Wohnungsabnahme'),{x:M,y:H-M-6,size:14,font:FB});
+    pg.drawText(pdfSafe(locText(ins.unit_id)+' · Abnahme am '+fmtL(ins.inspected_on)+(ins.company?' · '+ins.company:'')+(inv?' · zu Rechnung '+inv.number:'')),{x:M,y:H-M-24,size:9.5,font:F,color:rgb(.35,.35,.35)})};
+  for(const ph of photos){
+    const url=data.find(x=>x.path===ph.pth)?.signedUrl;if(!url)continue;
+    let img;try{const r=await fetch(url);img=await imgToJpeg(await r.blob())}catch(e){continue}
+    if(slot>=2){page=doc.addPage([W,H]);head(page);slot=0}
+    const top=H-M-60-slot*(boxH+28);
+    page.drawText(pdfSafe(ph.label).slice(0,95),{x:M,y:top-12,size:10.5,font:FB});
+    const j=await doc.embedJpg(img.bytes);const k=Math.min((W-2*M)/img.w,(boxH-10)/img.h);
+    const w=img.w*k,h=img.h*k;page.drawImage(j,{x:M+(W-2*M-w)/2,y:top-20-h,width:w,height:h});
+    slot++;n++;
+  }
+  if(!n)throw new Error('Die Fotos konnten nicht geladen werden');
+  return await doc.save();
+}
 function openSendDrawer(i,kind){
   const d=invDoc(i),is=d.issuer_snapshot,cs=d.customer_snapshot,c=d.customerRec;
   const en=(cs.language||c?.language)==='en';
@@ -3227,6 +3259,17 @@ function openSendDrawer(i,kind){
   const subIn=el('input',{id:'sm-sub',value:st.subject});subIn.addEventListener('input',()=>st.subject=subIn.value);
   const bodyIn=el('textarea',{id:'sm-body',rows:'10'});bodyIn.value=st.body;bodyIn.addEventListener('input',()=>st.body=bodyIn.value);
   const files=kind==='reminder'?[title+' '+i.number+'.pdf']:kind==='xrechnung'?[invFileBase(i)+'_XRechnung.xml',invFileBase(i)+'.pdf']:[invFileBase(i)+'.pdf'];
+  // Fotos aus der Wohnungsabnahme, zu der diese Rechnung gehört
+  const insp=kind!=='reminder'?inspections.find(x=>x.invoice_id===i.id):null;
+  const nPh=insp?insp.items.reduce((s,x)=>s+x.photos.length,0):0;
+  const phName='Fotodokumentation_'+String(i.number).replace(/[^A-Za-z0-9._-]/g,'_')+'.pdf';
+  const phCb=el('input',{type:'checkbox',id:'sm-photos'});phCb.checked=nPh>0;
+  const fileList=el('div',{class:'invlist'});
+  const drawFiles=()=>fileList.replaceChildren(...[...files,...(nPh&&phCb.checked?[phName]:[])].map(f=>el('span',{class:'row'},el('span',{text:f}),el('b',{text:f.endsWith('.xml')?'XML':'PDF'}))));
+  const phSent=insp?(en?'Please also find attached the photo documentation of the apartment inspection on '+fmtL(insp.inspected_on)+'.':'Die Fotodokumentation der Wohnungsabnahme vom '+fmtL(insp.inspected_on)+' finden Sie ebenfalls im Anhang.'):'';
+  const setPhSent=on=>{const has=st.body.includes(phSent);if(on&&!has)st.body=st.body.replace('\n\n'+sign,'\n\n'+phSent+'\n\n'+sign);if(!on&&has)st.body=st.body.replace('\n\n'+phSent,'');bodyIn.value=st.body};
+  phCb.addEventListener('change',()=>{drawFiles();setPhSent(phCb.checked)});drawFiles();
+  if(nPh)setPhSent(true);
   const problems=kind==='xrechnung'?xrechnungProblems(i):[];
   const go=el('button',{class:'btn primary'},'Anhang laden & Mailprogramm öffnen');go.disabled=!!problems.length;
   go.addEventListener('click',async()=>{
@@ -3236,6 +3279,7 @@ function openSendDrawer(i,kind){
       if(kind==='reminder'){const r=await buildReminderPdf(i,level);downloadBytes(r.bytes,files[0],'application/pdf')}
       else if(kind==='xrechnung'){downloadXRechnung(i);await downloadInvoicePdf(i)}
       else await downloadInvoicePdf(i);
+      if(nPh&&phCb.checked){toast('Fotodokumentation wird erstellt …');downloadBytes(await buildPhotoPdf(insp,i),phName,'application/pdf')}
     }catch(e){go.disabled=false;toast('Anhang konnte nicht erzeugt werden: '+e.message);return}
     location.href='mailto:'+encodeURIComponent(st.to.replace(/\s/g,'')).replace(/%2C/g,',')+'?subject='+encodeURIComponent(st.subject)+'&body='+encodeURIComponent(st.body);
     // Versand vermerken
@@ -3250,8 +3294,9 @@ function openSendDrawer(i,kind){
     problems.length?el('div',{class:'warnbox'},...problems.map(t=>el('div',{text:t}))):null,
     fld('sm-to','An',toIn,el('div',{class:'hint',text:to?'Aus dem Kundenstamm':'Keine E-Mail-Adresse beim Kunden hinterlegt'})),
     fld('sm-sub','Betreff',subIn),fld('sm-body','Text',bodyIn),
-    el('div',{class:'field'},el('label',{text:'Anhang'}),el('div',{class:'invlist'},files.map(f=>el('span',{class:'row'},el('span',{text:f}),el('b',{text:f.endsWith('.xml')?'XML':'PDF'}))))),
-    el('div',{class:'hint',text:'Der Anhang wird heruntergeladen und dein Mailprogramm öffnet sich mit Empfänger, Betreff und Text. Bitte die Datei aus dem Download-Ordner anhängen und senden. Der direkte Versand aus dem Tool folgt mit dem Mail-Dienst.'}),
+    el('div',{class:'field'},el('label',{text:'Anhang'}),fileList),
+    nPh?el('label',{class:'check',for:'sm-photos'},phCb,el('span',{text:'Fotos der Abnahme vom '+fmt(insp.inspected_on)+' anhängen ('+nPh+' '+(nPh===1?'Foto':'Fotos')+', als eine PDF-Datei)'})):null,
+    el('div',{class:'hint',text:'Die Anhänge werden heruntergeladen und dein Mailprogramm öffnet sich mit Empfänger, Betreff und Text. Bitte die Dateien aus dem Download-Ordner anhängen und senden. Der direkte Versand aus dem Tool folgt mit dem Mail-Dienst.'}),
     kind==='reminder'&&fee?el('div',{class:'hint',text:'Mit Verzugspauschale '+eur2(fee)+' (ab der 2. Mahnung).'}):null),
     el('footer',{},el('button',{class:'btn',onclick:()=>openInvoiceDetail(i.id)},'Zurück'),el('span',{class:'grow'}),go),true);
 }
