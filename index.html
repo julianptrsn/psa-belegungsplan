@@ -221,6 +221,15 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
   .ab-row>input[type=number]:nth-of-type(3){grid-column:3;grid-row:2}
   .ab-row>select{grid-column:4/6;grid-row:2}
 }
+.avg-mk{position:absolute;left:8%;right:8%;height:0;border-top:2px dashed var(--gold,#E7A33E);pointer-events:none}
+.avg-key{display:inline-block;width:12px;height:0!important;border-top:2px dashed var(--gold,#E7A33E);background:none!important;vertical-align:middle}
+.st-fc-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+.st-fc-btn[aria-pressed="false"]{color:var(--gold,var(--accent))}
+.proj{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.proj li{display:grid;gap:3px;padding-bottom:12px;border-bottom:1px solid var(--glass-line,var(--line))}
+.proj li:last-child{border-bottom:0;padding-bottom:0}
+.proj-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.proj-h b{font-size:14px}
+.proj-d{font-size:12.5px;line-height:1.45}.proj a{font-size:12px;color:var(--gold,var(--accent))}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -580,6 +589,7 @@ body{background:
         <button data-r="ytd" aria-pressed="false">Seit Jahresbeginn</button>
         <button data-r="all" aria-pressed="false">All Time</button>
         <button data-r="custom" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" id="st-custom-btn">Zeitraum …</button>
+        <button data-r="fc" aria-pressed="false" class="st-fc-btn">Forecast 12 Monate</button>
       </div>
       <div class="st-pop" id="st-pop" role="dialog" aria-label="Zeitraum wählen" hidden>
         <div class="two"><div class="field"><label for="st-from">Von</label><input type="date" id="st-from"></div>
@@ -590,15 +600,17 @@ body{background:
     </div>
     <div class="record" id="st-record" role="status" hidden></div>
     <div class="stats-grid">
-      <div class="panel st-sales"><header><h2>Verkäufe <span class="st-period" id="st-period"></span></h2><span class="st-mode"><span class="seg" id="st-vat" role="group" aria-label="Netto oder Brutto"><button data-m="net" aria-pressed="true">Netto</button><button data-m="gross" aria-pressed="false">Brutto</button></span> nach Rechnungsdatum</span></header>
+      <div class="panel st-sales"><header><h2>Verkäufe <span class="st-period" id="st-period"></span></h2><span class="st-mode"><span class="seg" id="st-vat" role="group" aria-label="Netto oder Brutto"><button data-m="net" aria-pressed="true">Netto</button><button data-m="gross" aria-pressed="false">Brutto</button></span> <span id="st-basis">nach Rechnungsdatum</span></span></header>
         <div class="st-figs"><div><div class="lbl" id="st-range-lbl">Letzte 12 Monate</div><div class="big num" id="st-sum">—</div><div class="yoy" id="st-sum-yoy"></div></div>
-          <div><div class="lbl">Diesen Monat</div><div class="big num" id="st-month">—</div><div class="yoy" id="st-month-yoy"></div></div>
-          <div><div class="lbl">Rechnungen</div><div class="big num" id="st-count">—</div><div class="yoy" id="st-count-yoy"></div></div></div>
+          <div><div class="lbl" id="st-lbl2">Diesen Monat</div><div class="big num" id="st-month">—</div><div class="yoy" id="st-month-yoy"></div></div>
+          <div><div class="lbl" id="st-lbl3">Rechnungen</div><div class="big num" id="st-count">—</div><div class="yoy" id="st-count-yoy"></div></div></div>
         <div class="st-legend" id="st-legend"></div>
         <div class="vchart" id="st-chart"></div>
+        <div class="st-fc-note" id="st-fc-note" hidden></div>
       </div>
-      <div class="panel"><header><h2>Hauptkunden</h2><span class="st-mode-lbl">netto</span></header><div class="hbars" id="st-cust"></div></div>
-      <div class="panel"><header><h2>Hauptprodukte und Dienstleistungen</h2><span class="st-mode-lbl">netto</span></header><div class="hbars" id="st-prod"></div><div id="st-prod-note"></div></div>
+      <div class="panel"><header><h2 id="st-cust-h">Hauptkunden</h2><span class="st-mode-lbl">netto</span></header><div class="hbars" id="st-cust"></div></div>
+      <div class="panel" id="st-prod-panel"><header><h2>Hauptprodukte und Dienstleistungen</h2><span class="st-mode-lbl">netto</span></header><div class="hbars" id="st-prod"></div><div id="st-prod-note"></div></div>
+      <div class="panel" id="st-proj-panel" hidden><header><h2>Bauprojekte in der Region</h2><span>Stand 03.12.2026</span></header><div id="st-proj"></div></div>
     </div>
     <div class="ov-grid">
       <div class="panel" id="ov-overdue-panel" hidden style="grid-column:1/-1"><header><h2>Überfällige Rechnungen</h2><span id="ov-overdue-sum"></span></header><ul class="rows" id="ov-overdue"></ul></div>
@@ -1037,6 +1049,13 @@ function hideTip(){$('#chart-tip').hidden=true}
 function renderStats(){
   renderRecord();
   document.querySelectorAll('#st-range button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===statRange));
+  const fc=statRange==='fc';
+  $('#st-fc-note').hidden=!fc;$('#st-proj-panel').hidden=!fc;$('#st-prod-panel').hidden=fc;
+  $('#st-basis').textContent=fc?'Schnitt der Vorjahre + Buchungen':'nach Rechnungsdatum';
+  $('#st-lbl2').textContent=fc?'Bereits gebucht':'Diesen Monat';$('#st-lbl3').textContent=fc?'Datenbasis':'Rechnungen';
+  $('#st-cust-h').textContent=fc?'Gebucht nach Kunde':'Hauptkunden';
+  if(fc){document.querySelectorAll('#st-vat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===statVat));
+    document.querySelectorAll('.st-mode-lbl').forEach(x=>x.textContent=statVat==='gross'?'brutto':'netto');renderForecast();return}
   const w=statWindow();
   document.querySelectorAll('#st-vat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===statVat));
   document.querySelectorAll('.st-mode-lbl').forEach(x=>x.textContent=statVat==='gross'?'brutto':'netto');
@@ -1115,6 +1134,108 @@ function renderStats(){
   const note=$('#st-prod-note');note.replaceChildren();
   if(posReady&&missing){note.append(el('span',{text:missing+' Rechnung'+(missing===1?'':'en')+' ohne Positionsdaten.'}));
     if(canWrite)note.append(el('button',{class:'btn small',onclick:backfillPositions},'Aus gespeicherten PDFs nachladen'))}
+}
+/* ===== Forecast 12 Monate =====
+   Prognose je Monat = Durchschnitt desselben Kalendermonats der letzten (bis zu 3) Jahre mit Rechnungsdaten
+   (nach Rechnungsdatum, wie die Verkäufe). Daneben: was für den Monat schon fest gebucht ist
+   (bestätigte Buchungen × Preis, nach Aufenthaltsmonat). */
+const REGION_PROJECTS=[
+  {t:'Fördeklinikum Katharinen-Hospital (Zentralklinikum)',w:'Peelwatt, Flensburg',
+   d:'Neubau mit 599 Betten und Versorgungszentrale, rund 364 Mio. € Gesamtinvestition. Vergaben für Haustechnik und Bauversicherung liefen 2025/26 – mehrjährige Bauphase.',
+   z:'ab 2026, mehrere Jahre',r:'hoch',u:'https://ted.europa.eu/de/notice/40184-2026/pdf'},
+  {t:'FFG Werk 3 (Flensburger Fahrzeugbau)',w:'Handewitt',
+   d:'Verwaltungsgebäude, zwei Fertigungshallen und Logistikhalle mit Hochregallager. Spatenstich 06.02.2026, Produktionsstart Frühjahr 2027.',
+   z:'bis Frühjahr 2027',r:'hoch',u:'https://esut.de/2026/02/meldungen/67631/die-ffg-flensburger-fahrzeugbau-gesellschaft-baut-mit-werk-3-die-kapazitaeten-aus/'},
+  {t:'E-Bus-Betriebshof der Stadtwerke',w:'Brauereiweg, Flensburg',
+   d:'Rund 50 Mio. €, Platz für 70 E-Busse mit Ladeinfrastruktur, Werkstatt und Sozialgebäude. 1. Bauabschnitt bis Mai 2027, 2. in 3–4 Jahren.',
+   z:'bis Mai 2027, dann 2. Abschnitt',r:'mittel',u:'https://www.electrive.net/2026/08/27/stadtwerke-flensburg-bauen-depot-fuer-70-e-busse/'},
+  {t:'Neues Sudhaus der Flensburger Brauerei',w:'Munketoft, Flensburg',
+   d:'Richtfest 04.09.2026, Innenausbau ab Oktober 2026, Inbetriebnahme ab Januar 2027 – vor allem Anlagen- und Technikmonteure.',
+   z:'Winter 2026/27',r:'mittel',u:'https://www.about-drinks.com/flensburger-brauerei-feiert-richtfest-des-sudhauses/'},
+  {t:'380-kV-Leitung Bargum–Tarp mit Umspannwerk (TenneT)',w:'Raum Tarp / Nordfriesland',
+   d:'Rund 40 km neue Höchstspannungsleitung, neue Umspannwerke. Geplante Inbetriebnahme 2037 – für die nächsten 12 Monate noch nicht relevant.',
+   z:'langfristig (Inbetriebnahme 2037)',r:'später',u:'https://www.netzentwicklungsplan.de/projektbibliothek/download/57634/P554%20Netzausbau%20zwischen%20Bargum%20und%20Tarp.pdf'}];
+function renderForecast(){
+  const gross=statVat==='gross';
+  const val=i=>gross?(i.total!=null?+i.total:invNet(i)):invNet(i);
+  const scoped=invoices.filter(i=>i.invoice_date&&invInScope(i));
+  const firstMonth=scoped.map(i=>i.invoice_date.slice(0,7)).sort()[0]||TODAY.slice(0,7);
+  const monthSum={};scoped.forEach(i=>{const k=i.invoice_date.slice(0,7);monthSum[k]=(monthSum[k]||0)+val(i)});
+  const m0=TODAY.slice(0,7)+'-01';
+  const months=[];for(let k=0;k<12;k++)months.push(addMonths(m0,k));
+  // bereits gebucht je Aufenthaltsmonat (bestätigte Buchungen; ohne Abreise nur bis Ende dieses Monats)
+  const units=new Set(SU().map(u=>u.id));
+  const conf=bookings.filter(b=>b.state!=='reserved'&&units.has(b.unitId)&&perNight(b)>0);
+  const openEnded=conf.filter(b=>!lastDay(b)&&b.start<addMonths(m0,1)).length;
+  const vatF=gross?1.07:1;
+  const booked=months.map(()=>0),byCust={};
+  conf.forEach(b=>{
+    const end=lastDay(b)?endOf(b):addMonths(m0,1);
+    months.forEach((ms,ix)=>{const me=addMonths(ms,1);const a=b.start>ms?b.start:ms, e=end<me?end:me;
+      const from=ix===0&&a<TODAY?TODAY:a; // laufender Monat: nur die Nächte ab heute
+      const n=e>from?diff(from,e):0;if(n>0){const v=n*perNight(b)*vatF;booked[ix]+=v;const c=(b.company||'Ohne Firma').trim();byCust[c]=(byCust[c]||0)+v}})});
+  // Schnitt je Kalendermonat aus bis zu 3 Vorjahren mit Daten
+  const rows=months.map((ms,ix)=>{
+    const yrs=[];for(let y=1;y<=3;y++){const k=addMonths(ms,-12*y).slice(0,7);if(k>=firstMonth&&k<TODAY.slice(0,7))yrs.push({y:k.slice(0,4),v:monthSum[k]||0})}
+    const avg=yrs.length?yrs.reduce((t,x)=>t+x.v,0)/yrs.length:0;
+    const cur=ix===0?(monthSum[ms.slice(0,7)]||0):0;
+    return{ms,key:ms.slice(0,7),label:MONTHS[+ms.slice(5,7)-1]+(ix===0||ms.slice(5,7)==='01'?' '+ms.slice(2,4):''),long:MONTHS_LONG[+ms.slice(5,7)-1]+' '+ms.slice(0,4),yrs,avg,bk:booked[ix],cur};
+  });
+  const avgSum=rows.reduce((t,r)=>t+r.avg,0), bkSum=booked.reduce((t,v)=>t+v,0);
+  const last12=scoped.filter(i=>i.invoice_date>=addMonths(m0,-12)&&i.invoice_date<m0).reduce((t,i)=>t+val(i),0);
+  const yrsUsed=[...new Set(rows.flatMap(r=>r.yrs.map(x=>x.y)))].sort();
+  // Saisonverlauf: Anteil jedes Kalendermonats am Jahresumsatz, gemittelt über vollständige Kalenderjahre
+  const fullYears=[];for(let y=+firstMonth.slice(0,4);y<+TODAY.slice(0,4);y++)if(firstMonth<=y+'-01')fullYears.push(y);
+  const share=Array(12).fill(0);
+  if(fullYears.length){fullYears.forEach(y=>{const tot=[...Array(12)].reduce((t,_,m)=>t+(monthSum[y+'-'+String(m+1).padStart(2,'0')]||0),0);
+      for(let m=0;m<12;m++)share[m]+=tot>0?(monthSum[y+'-'+String(m+1).padStart(2,'0')]||0)/tot/fullYears.length:1/12/fullYears.length})}
+  else share.fill(1/12);
+  // Prognose = Niveau der letzten 12 Monate, verteilt nach Saison (ohne weiteres Wachstum anzunehmen)
+  rows.forEach(r=>r.fc=last12*share[+r.ms.slice(5,7)-1]);
+  const fcSum=rows.reduce((t,r)=>t+r.fc,0);
+  const L=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
+  $('#st-period').textContent=L(m0)+' – '+L(addDays(addMonths(m0,12),-1));
+  $('#st-range-lbl').textContent='Prognose nächste 12 Monate';
+  $('#st-sum').textContent=last12?eur2(fcSum):'—';
+  const yb=$('#st-sum-yoy');yb.replaceChildren();
+  if(last12&&yrsUsed.length){const abs=fcSum-avgSum,d=avgSum?abs/Math.abs(avgSum)*100:0,up=abs>=0;
+    yb.append(document.createTextNode('Ø Vorjahre '+eur(avgSum)+' · '),el('span',{class:up?'up':'down',text:(up?'▲ +':'▼ −')+eur(Math.abs(abs))+(avgSum?' ('+(up?'+':'−')+Math.abs(d).toLocaleString('de-DE',{maximumFractionDigits:1})+' %)':'')}))}
+  else if(!last12)yb.textContent='Noch keine Rechnungen in den letzten 12 Monaten';
+  $('#st-month').textContent=eur2(bkSum);
+  $('#st-month-yoy').textContent=fcSum?Math.round(bkSum/fcSum*100)+' % der Prognose sind schon fest gebucht':'bestätigte Buchungen ab heute';
+  $('#st-count').textContent=yrsUsed.length?(yrsUsed.length>1?yrsUsed[0]+'–'+yrsUsed[yrsUsed.length-1]:yrsUsed[0]):'—';
+  $('#st-count-yoy').textContent=fullYears.length?'Saisonverlauf aus '+fullYears.join(', ')+' · Niveau der letzten 12 Monate':'Noch kein volles Jahr – Prognose gleichmäßig verteilt';
+  // Diagramm: heller Balken = Prognose (Schnitt), kräftiger Balken = bereits gebucht
+  $('#st-legend').hidden=false;
+  $('#st-legend').replaceChildren(el('span',{},el('i',{style:'background:rgba(255,255,255,.16);box-shadow:inset 0 2px 0 rgba(255,255,255,.45)'}),'Prognose'),el('span',{},el('i',{style:'background:var(--accent)'}),'bereits gebucht'),el('span',{},el('i',{class:'avg-key'}),'Ø Vorjahre'));
+  const top=Math.max(1,...rows.map(r=>Math.max(r.fc,r.avg,r.bk)));
+  const stepV=niceMax(top/4),max=Math.max(stepV,Math.ceil(top/stepV)*stepV);
+  const ticks=[];for(let t=0;t<=max+1e-6;t+=stepV)ticks.push(t);
+  const chart=$('#st-chart');chart.classList.add('cmp');
+  chart.replaceChildren(
+    el('div',{class:'grid'},ticks.map(t=>el('div',{class:'gl'+(t===0?' zero':''),style:'bottom:'+(t/max*100)+'%'},el('span',{text:eurShort(t)})))),
+    el('div',{class:'cols'},rows.map((r,i)=>{
+      const col=el('div',{class:'col'+(i===0?' cur':''),tabindex:'0','aria-label':r.long+': Prognose '+eur(r.fc)+', Ø Vorjahre '+eur(r.avg)+', gebucht '+eur(r.bk)},
+        el('div',{class:'plot'},el('div',{class:'bar2 py',style:'height:'+Math.max(0,r.fc/max*100)+'%'}),el('div',{class:'bar2',style:'height:'+Math.max(0,r.bk/max*100)+'%'}),
+          r.yrs.length?el('div',{class:'avg-mk',style:'bottom:'+(r.avg/max*100)+'%'}):null),
+        el('div',{class:'xl',style:'left:'+((i+.5)/rows.length*100)+'%',text:r.label}));
+      const tip=e=>showTip(e,[el('div',{text:r.long+(i===0?' (laufend)':'')}),el('b',{text:'Prognose '+eur2(r.fc)}),
+        r.yrs.length?el('div',{text:'Ø Vorjahre: '+eur2(r.avg)}):null,
+        ...r.yrs.map(x=>el('div',{text:MONTHS[+r.ms.slice(5,7)-1]+' '+x.y+': '+eur2(x.v)})),
+        r.yrs.length?null:el('div',{text:'Keine Vorjahreswerte'}),
+        el('div',{text:'Bereits gebucht: '+eur2(r.bk)+(r.fc?' ('+Math.round(r.bk/r.fc*100)+' % der Prognose)':'')}),
+        i===0?el('div',{text:'Schon abgerechnet: '+eur2(r.cur)}):null].filter(Boolean));
+      col.addEventListener('mouseenter',tip);col.addEventListener('focus',tip);col.addEventListener('mouseleave',hideTip);col.addEventListener('blur',hideTip);
+      return col})));
+  chart.querySelectorAll('.xl').forEach(x=>chart.append(x));
+  $('#st-fc-note').textContent='So wird gerechnet: Prognose = Umsatz der letzten 12 Monate, verteilt nach dem typischen Saisonverlauf der Vorjahre (ohne weiteres Wachstum). Ø Vorjahre (Strich) = Durchschnitt desselben Monats der letzten bis zu 3 Jahre (Rechnungen nach Rechnungsdatum). „Bereits gebucht“ = bestätigte Buchungen × Preis pro Nacht für die Nächte ab heute, nach Aufenthaltsmonat'+(gross?', brutto mit 7 % USt.':'')+'.'+(openEnded?' '+openEnded+(openEnded===1?' Buchung ohne Abreise zählt':' Buchungen ohne Abreise zählen')+' nur bis Monatsende.':'')+' Bauprojekte rechts sind nicht eingerechnet, sondern ein Hinweis auf mögliche Mehrnachfrage.';
+  hbars($('#st-cust'),Object.entries(byCust).sort((a,c)=>c[1]-a[1]).slice(0,5),'Keine bestätigten Buchungen für die nächsten 12 Monate.');
+  const tag={hoch:'ok',mittel:'warn','später':'info'};
+  $('#st-proj').replaceChildren(el('ul',{class:'proj'},...REGION_PROJECTS.map(x=>el('li',{},
+    el('div',{class:'proj-h'},el('b',{text:x.t}),el('span',{class:'pill '+tag[x.r],text:'Relevanz: '+x.r})),
+    el('div',{class:'s',text:x.w+' · '+x.z}),el('div',{class:'proj-d',text:x.d}),
+    el('a',{href:x.u,target:'_blank',rel:'noopener',text:'Quelle'})))),
+    el('div',{class:'st-fc-note',text:'Öffentlich recherchiert, Stand 03.12.2026. Zeitpläne können sich verschieben.'}));
 }
 // Positionen zusammenfassen: alle Übernachtungs- und alle Reinigungspositionen jeweils als eine Gruppe
 function prodGroup(d,inv){const t=(d||'').trim();
@@ -1664,7 +1785,7 @@ function parseInvoiceRaw(items,width){
 let invoices=[], invoicesReady=false, stornoReady=false, depReady=false, posReady=false;
 let statRange='12m',statFrom='',statTo='',statVat='net';
 try{if(localStorage.getItem('mafl-stat-vat')==='gross')statVat='gross'}catch(e){}
-try{const r=localStorage.getItem('mafl-stat');if(['12m','6m','30d','ytd','all','custom'].includes(r))statRange=r;
+try{const r=localStorage.getItem('mafl-stat');if(['12m','6m','30d','ytd','all','custom','fc'].includes(r))statRange=r;
   statFrom=localStorage.getItem('mafl-stat-from')||'';statTo=localStorage.getItem('mafl-stat-to')||'';}catch(e){}
 if(statRange==='custom'&&!(statFrom&&statTo))statRange='12m';
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
