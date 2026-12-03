@@ -229,7 +229,14 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
 .proj li{display:grid;gap:3px;padding-bottom:12px;border-bottom:1px solid var(--glass-line,var(--line))}
 .proj li:last-child{border-bottom:0;padding-bottom:0}
 .proj-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.proj-h b{font-size:14px}
-.proj-d{font-size:12.5px;line-height:1.45}.proj a{font-size:12px;color:var(--gold,var(--accent))}
+.proj-d{font-size:12.5px;line-height:1.45}.proj li .s{font-size:12.5px;color:var(--muted)}.proj a{font-size:12px;color:var(--gold,var(--accent))}
+.proj-dlg{width:min(560px,calc(100vw - 32px));max-height:min(80vh,720px);overflow:auto;padding:20px 22px;border-radius:20px;border:1px solid rgba(231,163,62,.45);background:rgba(16,42,49,.96);color:var(--fg);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.proj-dlg::backdrop{background:rgba(5,20,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.proj-dlg-head{display:flex;align-items:center;gap:12px}
+.proj-dlg-head small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,var(--accent))}
+.proj-dlg-head h2{margin:2px 0 0;font-size:19px}
+.proj-dlg-sub{margin:12px 0 14px;font-size:13.5px;color:var(--muted)}
+.proj-dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -1140,19 +1147,19 @@ function renderStats(){
    (nach Rechnungsdatum, wie die Verkäufe). Daneben: was für den Monat schon fest gebucht ist
    (bestätigte Buchungen × Preis, nach Aufenthaltsmonat). */
 const REGION_PROJECTS=[
-  {t:'Fördeklinikum Katharinen-Hospital (Zentralklinikum)',w:'Peelwatt, Flensburg',
+  {id:'klinikum-peelwatt',added:'2026-12-03',t:'Fördeklinikum Katharinen-Hospital (Zentralklinikum)',w:'Peelwatt, Flensburg',
    d:'Neubau mit 599 Betten und Versorgungszentrale, rund 364 Mio. € Gesamtinvestition. Vergaben für Haustechnik und Bauversicherung liefen 2025/26 – mehrjährige Bauphase.',
    z:'ab 2026, mehrere Jahre',r:'hoch',u:'https://ted.europa.eu/de/notice/40184-2026/pdf'},
-  {t:'FFG Werk 3 (Flensburger Fahrzeugbau)',w:'Handewitt',
+  {id:'ffg-werk3',added:'2026-12-03',t:'FFG Werk 3 (Flensburger Fahrzeugbau)',w:'Handewitt',
    d:'Verwaltungsgebäude, zwei Fertigungshallen und Logistikhalle mit Hochregallager. Spatenstich 06.02.2026, Produktionsstart Frühjahr 2027.',
    z:'bis Frühjahr 2027',r:'hoch',u:'https://esut.de/2026/02/meldungen/67631/die-ffg-flensburger-fahrzeugbau-gesellschaft-baut-mit-werk-3-die-kapazitaeten-aus/'},
-  {t:'E-Bus-Betriebshof der Stadtwerke',w:'Brauereiweg, Flensburg',
+  {id:'ebus-depot',added:'2026-12-03',t:'E-Bus-Betriebshof der Stadtwerke',w:'Brauereiweg, Flensburg',
    d:'Rund 50 Mio. €, Platz für 70 E-Busse mit Ladeinfrastruktur, Werkstatt und Sozialgebäude. 1. Bauabschnitt bis Mai 2027, 2. in 3–4 Jahren.',
    z:'bis Mai 2027, dann 2. Abschnitt',r:'mittel',u:'https://www.electrive.net/2026/08/27/stadtwerke-flensburg-bauen-depot-fuer-70-e-busse/'},
-  {t:'Neues Sudhaus der Flensburger Brauerei',w:'Munketoft, Flensburg',
+  {id:'brauerei-sudhaus',added:'2026-12-03',t:'Neues Sudhaus der Flensburger Brauerei',w:'Munketoft, Flensburg',
    d:'Richtfest 04.09.2026, Innenausbau ab Oktober 2026, Inbetriebnahme ab Januar 2027 – vor allem Anlagen- und Technikmonteure.',
    z:'Winter 2026/27',r:'mittel',u:'https://www.about-drinks.com/flensburger-brauerei-feiert-richtfest-des-sudhauses/'},
-  {t:'380-kV-Leitung Bargum–Tarp mit Umspannwerk (TenneT)',w:'Raum Tarp / Nordfriesland',
+  {id:'tennet-bargum-tarp',added:'2026-12-03',t:'380-kV-Leitung Bargum–Tarp mit Umspannwerk (TenneT)',w:'Raum Tarp / Nordfriesland',
    d:'Rund 40 km neue Höchstspannungsleitung, neue Umspannwerke. Geplante Inbetriebnahme 2037 – für die nächsten 12 Monate noch nicht relevant.',
    z:'langfristig (Inbetriebnahme 2037)',r:'später',u:'https://www.netzentwicklungsplan.de/projektbibliothek/download/57634/P554%20Netzausbau%20zwischen%20Bargum%20und%20Tarp.pdf'}];
 function renderForecast(){
@@ -3969,7 +3976,34 @@ async function loadBookings(){
   bookings=data.map(fromRow);
   await Promise.all([loadBilling(),loadInspections()]);
   loaded=true;render();
+  setTimeout(maybeShowProjectPopup,600);
   if(editing&&editing.id&&!bookings.find(b=>b.id===editing.id)){closeDrawer();toast('Diese Buchung wurde gelöscht.')}
+}
+
+/* ===== Hinweis-Popup: neue große Bauprojekte in der Region =====
+   Neue Einträge in REGION_PROJECTS mit Relevanz „hoch“ werden jedem Nutzer einmal angezeigt (gemerkt im Browser). */
+let projPopupShown=false;
+function maybeShowProjectPopup(){
+  if(projPopupShown||!loaded)return;projPopupShown=true;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('mafl-proj-seen')||'[]')}catch(e){}
+  const fresh=REGION_PROJECTS.filter(x=>x.r==='hoch'&&!seen.includes(x.id));
+  if(!fresh.length)return;
+  const markSeen=()=>{try{localStorage.setItem('mafl-proj-seen',JSON.stringify([...new Set([...seen,...fresh.map(x=>x.id)])]))}catch(e){}};
+  const close=()=>{markSeen();dlg.close();dlg.remove()};
+  const dlg=el('dialog',{class:'proj-dlg','aria-labelledby':'proj-dlg-h'},
+    el('div',{class:'proj-dlg-head'},
+      Object.assign(el('span',{class:'rec-ico','aria-hidden':'true'}),{innerHTML:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/><path d="M14 3l4 2"/></svg>'}),
+      el('div',{},el('small',{text:'Neu in der Region'}),el('h2',{id:'proj-dlg-h',text:fresh.length===1?'Großes Bauprojekt steht an':fresh.length+' große Bauprojekte stehen an'}))),
+    el('p',{class:'proj-dlg-sub',text:'Könnte mehr Nachfrage nach Monteurwohnungen bringen – gut für Auslastung und Preise.'}),
+    el('ul',{class:'proj'},...fresh.map(x=>el('li',{},
+      el('div',{class:'proj-h'},el('b',{text:x.t}),el('span',{class:'pill ok',text:'Relevanz: '+x.r})),
+      el('div',{class:'s',text:x.w+' · '+x.z}),el('div',{class:'proj-d',text:x.d}),
+      el('a',{href:x.u,target:'_blank',rel:'noopener',text:'Quelle'})))),
+    el('div',{class:'proj-dlg-act'},
+      el('button',{class:'btn',type:'button',onclick:close},'Verstanden'),
+      el('button',{class:'btn primary',type:'button',autofocus:true,onclick:()=>{close();statRange='fc';try{localStorage.setItem('mafl-stat','fc')}catch(e){}view='ov';try{localStorage.setItem('mafl-view','ov')}catch(e){}render();setTimeout(()=>$('#st-proj-panel')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}},'Im Forecast ansehen')));
+  dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
+  document.body.append(dlg);dlg.showModal();
 }
 let started=null;
 async function startApp(session){
