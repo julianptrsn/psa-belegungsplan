@@ -239,6 +239,8 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
 .proj-dlg-head h2{margin:2px 0 0;font-size:19px}
 .proj-dlg-sub{margin:12px 0 14px;font-size:13.5px;color:var(--muted)}
 .proj-dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+#inv-unit-sel{height:38px;width:100%;box-sizing:border-box;padding:0 30px 0 10px;font-size:14px;border:1px solid var(--glass-line,var(--line));border-radius:10px;background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9c1c6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/10px;color:var(--fg);-webkit-appearance:none;appearance:none}
+#inv-unit-sel option,#inv-unit-sel optgroup{color:#111}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -3117,6 +3119,32 @@ async function storeInvoicePdf(row){
 }
 
 /* --- Rechnung ansehen: PDF, bezahlt, Storno --- */
+// Wohnung einer Rechnung ändern (z. B. wenn auf der Rechnung die falsche Adresse stand)
+function unitDd(i){
+  const dd=el('dd',{});
+  const show=()=>dd.replaceChildren(el('span',{text:i.unit_id?unitName(i.unit_id):(i.location_text||'—')}),
+    canWrite&&!i.is_storno?el('button',{type:'button',class:'linkbtn',style:'margin-left:8px',onclick:edit},'ändern'):null);
+  const edit=()=>{
+    const sel=el('select',{id:'inv-unit-sel','aria-label':'Wohnung'},el('option',{value:'',text:'Ohne Wohnung'}),...allowedBuildings().map(bld=>el('optgroup',{label:bld.name},...bld.units.map(([u,label])=>el('option',{value:u,text:label==='Wohnung'?bld.name:bld.name+' · '+label})))));
+    sel.value=i.unit_id||'';
+    const b=i.booking_id?bookings.find(x=>x.id===i.booking_id):null;
+    const cb=el('input',{type:'checkbox',id:'inv-unit-bk'});cb.checked=true;
+    const bkRow=el('label',{class:'check',for:'inv-unit-bk',hidden:true},cb,el('span',{}));
+    const upd=()=>{const show=b&&sel.value&&b.unitId!==sel.value;bkRow.hidden=!show;if(show)bkRow.lastChild.textContent='Auch die Buchung von '+(b.company||'—')+' ('+fmt(b.start)+' – '+endTxt(b)+') nach '+unitName(sel.value)+' verlegen';};
+    sel.addEventListener('change',upd);upd();
+    const save=el('button',{type:'button',class:'btn small primary',onclick:async()=>{
+      save.disabled=true;const nu=sel.value||null;
+      const {error}=await sb.from('invoices').update({unit_id:nu}).eq('id',i.id);
+      if(error){save.disabled=false;toast('Ändern hat nicht geklappt: '+error.message);return}
+      let msg='Wohnung der Rechnung '+i.number+' geändert';
+      if(b&&nu&&b.unitId!==nu&&cb.checked){const r=await sb.from('bookings').update({unit_id:nu}).eq('id',b.id);
+        msg+=r.error?' – die Buchung konnte nicht verlegt werden: '+r.error.message:', Buchung verlegt'}
+      await loadBookings();toast(msg);openInvoiceDetail(i.id);
+    }},'Speichern');
+    dd.replaceChildren(el('div',{style:'display:grid;gap:8px'},sel,bkRow,el('div',{style:'display:flex;gap:8px'},save,el('button',{type:'button',class:'btn small',onclick:show},'Abbrechen'))));
+  };
+  show();return dd;
+}
 async function openInvoiceDetail(id){
   const i=invoices.find(x=>x.id===id);if(!i)return;
   editing={id:null,invoiceDetail:id};
@@ -3129,7 +3157,7 @@ async function openInvoiceDetail(id){
     el('dt',{text:'Datum'}),el('dd',{class:'num',text:fmt(i.invoice_date)}),
     el('dt',{text:'Fällig'}),el('dd',{class:'num',text:i.due_date?fmt(i.due_date):'—'}),
     el('dt',{text:'Zeitraum'}),el('dd',{class:'num',text:fmt(i.period_start)+' – '+fmt(i.period_end)}),
-    el('dt',{text:'Wohnung'}),el('dd',{text:i.unit_id?unitName(i.unit_id):(i.location_text||'—')}),
+    el('dt',{text:'Wohnung'}),unitDd(i),
     i.issuer?el('dt',{text:'Absender'}):null,i.issuer?el('dd',{text:i.issuer}):null,
     cs.street?el('dt',{text:'Adresse'}):null,cs.street?el('dd',{text:[cs.street,cs.street2,[cs.zip,cs.city].join(' ')].filter(Boolean).join(', ')}):null,
     el('dt',{text:'Netto / USt.'}),el('dd',{class:'num',text:(i.net!=null?eur2(+i.net):'—')+' / '+(i.vat!=null?eur2(+i.vat):'—')}),
