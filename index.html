@@ -3161,8 +3161,11 @@ async function createInvoice(inv){
 async function storeInvoicePdf(row){
   try{
     const bytes=await buildInvoicePdf({...row,interest_note:bset?.interest_note||''});
-    const path=row.invoice_date.slice(0,4)+'/'+(row.issuer==='Torben Schmidt'?'TS_':'PSA_')+String(row.number).replace(/[^A-Za-z0-9._-]/g,'_')+'.pdf';
-    const up=await sb.storage.from('rechnungen').upload(path,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+    let path=row.invoice_date.slice(0,4)+'/'+(row.issuer==='Torben Schmidt'?'TS_':'PSA_')+String(row.number).replace(/[^A-Za-z0-9._-]/g,'_')+'.pdf';
+    const put=pth=>sb.storage.from('rechnungen').upload(pth,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+    let up=await put(path);
+    // PDF wird neu erzeugt (z. B. nach Korrektur des Absenders): alte Datei bleibt, neue bekommt einen Zeitstempel
+    if(up.error&&/exist|duplicate|409/i.test(up.error.message||up.error.statusCode||'')){path=path.replace(/\.pdf$/,'_'+Date.now().toString(36)+'.pdf');up=await put(path)}
     if(up.error)throw up.error;
     const pos=(row.lines||[]).map(l=>({d:l.text||'',q:+l.qty,u:+l.price,v:+l.vat}));
     const {error}=await sb.from('invoices').update({file_path:path,...(posReady?{positions:pos}:{})}).eq('id',row.id);
@@ -3520,7 +3523,7 @@ function openSendDrawer(i,kind){
   const ccDefault=(OWNER_CC[i.unit_id?UNIT[i.unit_id]?.owner:d.issuer]||[]).join(', ');
   const st={to,cc:ccDefault,subject:'',body:''};
   const greet=en?'Dear Sir or Madam,':'Sehr geehrte Damen und Herren,';
-  const sign=(en?'Kind regards':'Mit freundlichen Grüßen')+'\n'+(is.contact_name||'')+'\n'+(is.name||'')+(is.phone?'\n'+is.phone:'')+(is.email?'\n'+is.email:'');
+  const sign=[en?'Kind regards':'Mit freundlichen Grüßen',is.contact_name,is.name,is.phone,is.email].filter(Boolean).join('\n');
   if(kind==='reminder'){
     st.subject=title+' zu Rechnung '+i.number+' – '+(is.name||'');
     st.body=greet+'\n\n'+(level>=2?'leider konnten wir trotz unserer Zahlungserinnerung noch keinen Zahlungseingang für die Rechnung '+i.number+' vom '+fmtL(i.invoice_date)+' über '+eur2(+i.total)+' feststellen. Zuzüglich der gesetzlichen Verzugspauschale von '+eur2(fee)+' bitten wir um Ausgleich von '+eur2(+i.total+fee)+' bis zum '+fmtL(addDays(TODAY,7))+'.'
