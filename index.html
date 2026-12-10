@@ -2963,7 +2963,8 @@ function drawInvoiceDrawer(){
   custSel.addEventListener('change',()=>{d.customerId=custSel.value;const c=customers.find(x=>x.id===d.customerId);if(c){d.payDays=c.payment_days;d.exempt=!!c.lodging_exempt;d.exemptNote=c.lodging_exempt_note||'';payIn.value=d.payDays;exCb.checked=d.exempt;exNote.value=d.exemptNote}upd()});
   const bk=bookings.find(x=>x.id===d.bookingId);
   const newCust=el('button',{type:'button',class:'btn small',onclick:()=>{
-    openCustomerDrawer(null,{company_name:bk?.company||''},saved=>{if(saved){d.customerId=saved.id;d.payDays=saved.payment_days;d.exempt=!!saved.lodging_exempt;d.exemptNote=saved.lodging_exempt_note||''}drawInvoiceDrawer()})}},'+ Neuer Kunde');
+    const mail=((bk?.contact||'').match(/[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+/)||[])[0];
+    openCustomerDrawer(null,{company_name:bk?.company||'',...(mail?{emails:[mail]}:{})},saved=>{if(saved){d.customerId=saved.id;d.payDays=saved.payment_days;d.exempt=!!saved.lodging_exempt;d.exemptNote=saved.lodging_exempt_note||''}drawInvoiceDrawer()})}},'+ Neuer Kunde');
   const custHint=el('div',{class:'hint'});
   const fromIn=el('input',{id:'iv-from',type:'date',value:d.from}),toIn=el('input',{id:'iv-to',type:'date',value:d.to});
   const perHint=el('div',{class:'hint'});
@@ -3013,7 +3014,9 @@ function drawInvoiceDrawer(){
   const warn=el('div');
   function upd(){
     const c=customers.find(x=>x.id===d.customerId);
-    custHint.textContent=c?[c.street,[c.zip,c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse fehlt noch':(bk&&!matchCustomer(bk.company)?'„'+bk.company+'“ ist noch nicht als Kunde angelegt.':'');
+    if(!c&&bk&&bk.company&&!matchCustomer(bk.company))custHint.replaceChildren(el('span',{text:'„'+bk.company+'“ ist noch nicht als Kunde angelegt. '}),
+      el('button',{type:'button',class:'linkbtn',onclick:()=>newCust.click()},'Jetzt als Kunde anlegen'));
+    else custHint.textContent=c?[c.street,[c.zip,c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse fehlt noch':'';
     custHint.className='hint'+(c&&!c.street?' bad':'');
     depLabel.textContent=d.to?'Gast reist am '+fmt(d.to)+' ab (der Abreisetag ist keine Nacht)':'Gast reist am Enddatum ab';
     const nN=invNights(d.from,d.to,d.depart);
