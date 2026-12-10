@@ -2872,6 +2872,13 @@ function calcInvoice(lines,o){
 // Nächte einer Rechnung: Geht der Aufenthalt weiter (Folgerechnung), zählt der letzte Tag als Nacht (01.–30.11. = 30).
 // Reist der Gast am Enddatum ab, zählt der Abreisetag nicht (10.–17.11. = 7).
 const invNights=(from,to,dep)=>from&&to?diff(from,to)+(dep?0:1):0;
+// Preis pro Nacht einer Rechnung: Übernachtungs-Position (Tool), sonst Positionen aus dem PDF-Import, sonst Einzelpreis
+function invNightPrice(inv){
+  const nl=Array.isArray(inv.lines)?inv.lines.find(l=>l.kind==='night'&&+l.price>0):null;if(nl)return +nl.price;
+  const ps=Array.isArray(inv.positions)?inv.positions.find(x=>/übernacht|uebernacht|miete|unterkunft/i.test(x.d||'')&&+x.u>0):null;if(ps)return +ps.u;
+  if(inv.unit_price!=null&&+inv.unit_price>0)return +inv.unit_price;
+  return inv.quantity>0&&inv.net!=null?r2(+inv.net/+inv.quantity):null;
+}
 // Kein Preis in der Buchung: Preis pro Nacht aus der letzten Rechnung dieser Buchung
 // oder aus der vorherigen Buchung derselben Firma (zuerst gleiche Wohnung) übernehmen
 function fallbackNightPrice(b){
@@ -2879,8 +2886,7 @@ function fallbackNightPrice(b){
   const c=cancelledNumbers();
   const inv=invoices.filter(i=>i.booking_id===b.id&&!i.is_storno&&!isCancelled(c,i)).sort((a,x)=>(a.period_end||'')<(x.period_end||'')?1:-1)[0];
   if(inv){
-    const nl=Array.isArray(inv.lines)?inv.lines.find(l=>l.kind==='night'&&+l.price>0):null;
-    const pr=nl?+nl.price:inv.unit_price!=null&&+inv.unit_price>0?+inv.unit_price:(inv.quantity>0&&inv.net!=null?r2(+inv.net/+inv.quantity):null);
+    const pr=invNightPrice(inv);
     if(pr)return{price:pr,src:'aus Rechnung '+inv.number};
   }
   const prev=bookings.filter(x=>x.id!==b.id&&sameCo(x.company,b.company)&&x.price!==''&&x.price!=null&&+x.price>0&&x.start<=b.start)
@@ -3566,7 +3572,8 @@ async function stornoImported(i){
 function extendInvoice(i){
   const d=invDoc(i);
   const from=addDays(invLastNight(i),1);
-  const night=d.lines.find(l=>l.kind==='night')||(i.unit_price!=null?{kind:'night',text:'Übernachtungen',price:+i.unit_price,vat:i.vat_rate!=null?+i.vat_rate:7}:null);
+  const np=invNightPrice(i);
+  const night=d.lines.find(l=>l.kind==='night'&&+l.price>0)||(np?{kind:'night',text:'Übernachtungen',price:np,vat:i.vat_rate!=null?+i.vat_rate:7}:null);
   const b=i.booking_id?bookings.find(x=>x.id===i.booking_id):null;
   const cust=d.customerRec||matchCustomer(i.customer||'');
   let to=addDays(from,13);
