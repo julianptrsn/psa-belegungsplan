@@ -3012,11 +3012,12 @@ function drawInvoiceDrawer(){
         el('button',{type:'button',class:'btn small',onclick:()=>{d.lines.push({kind:'other',text:'',qty:1,price:'',vat:19});drawLines();upd()}},'+ Position'),
         bk?refill:null));
   }
-  const exCb=el('input',{type:'checkbox',id:'iv-ex'});exCb.checked=d.exempt;
-  const exNote=el('input',{id:'iv-exnote',value:d.exemptNote,placeholder:'Grund, z. B. Dauerwohnsitz – Nachweis liegt vor'});
+  // Haken = Abgabe wird berechnet (intern: exempt = kein Haken)
+  const exCb=el('input',{type:'checkbox',id:'iv-ex'});exCb.checked=!d.exempt;
+  const exNote=el('input',{id:'iv-exnote',value:d.exemptNote,placeholder:'Grund (optional), z. B. Dauerwohnsitz – Nachweis liegt vor'});
   const exWrap=el('div',{hidden:!d.exempt},exNote);
-  exCb.addEventListener('change',()=>{d.exempt=exCb.checked;exWrap.hidden=!d.exempt;upd()});exNote.addEventListener('input',()=>d.exemptNote=exNote.value);
-  const lodgeBox=el('div',{style:'display:grid;gap:6px'},el('label',{class:'check',for:'iv-ex'},exCb,el('span',{text:'Diese Rechnung ist von der Beherbergungsabgabe befreit'})),exWrap);
+  exCb.addEventListener('change',()=>{d.exempt=!exCb.checked;exWrap.hidden=!d.exempt;upd()});exNote.addEventListener('input',()=>d.exemptNote=exNote.value);
+  const lodgeBox=el('div',{style:'display:grid;gap:6px'},el('label',{class:'check',for:'iv-ex'},exCb,el('span',{text:'Beherbergungsabgabe berechnen'})),exWrap);
   const payIn=el('input',{id:'iv-pay',type:'number',min:'0',max:'120',step:'1',inputmode:'numeric',value:d.payDays});payIn.addEventListener('input',()=>{d.payDays=payIn.value===''?0:+payIn.value;upd()});
   const payHint=el('div',{class:'hint'});
   const notes=el('textarea',{id:'iv-notes',placeholder:'Erscheint auf der Rechnung unter den Summen (optional)',rows:'3'});notes.value=d.notes;notes.addEventListener('input',()=>d.notes=notes.value);
@@ -3114,7 +3115,7 @@ function buildDraftInvoice(preview){
   const lines=d.lines.filter(l=>l.kind!=='abgabe');
   if(!lines.length||lines.some(l=>l.qty===''||l.price===''||!+l.qty||!(l.text||'').trim())){toast('Bitte alle Positionen mit Beschreibung, Menge und Preis ausfüllen.');return null}
   const lod=lodgingApplies(d.to);
-  if(lod&&d.exempt&&!(d.exemptNote||'').trim()){toast('Bitte den Grund der Befreiung von der Abgabe eintragen.');return null}
+
   const r=calcInvoice(lines,{lodging:lod,exempt:d.exempt});
   const first=r.lines.find(l=>l.kind==='night')||r.lines[0];
   const payDays=Math.max(0,Math.round(+d.payDays||0));
@@ -3122,7 +3123,7 @@ function buildDraftInvoice(preview){
     issuer:owner,issuer_snapshot:iss||{name:owner},customer:custName(c)||'Kunde',customer_id:c?.id||'',customer_snapshot:customerSnapshot(c)||{name:'Kunde'},
     unit_id:d.unitId,location_text:locText(d.unitId),period_start:d.from,period_end:d.to,booking_id:d.bookingId||'',
     quantity:first?.qty??null,unit_price:first?.price??null,vat_rate:first?.vat??null,net:r.net,vat:r.vat,total:r.total,
-    lines:r.lines,lodging_tax:lod&&!d.exempt?r.lodging:null,lodging_exempt:lod&&d.exempt,lodging_exempt_note:lod&&d.exempt?d.exemptNote.trim():null,
+    lines:r.lines,lodging_tax:lod&&!d.exempt?r.lodging:null,lodging_exempt:lod&&d.exempt,lodging_exempt_note:lod&&d.exempt?((d.exemptNote||'').trim()||'Keine Beherbergungsabgabe berechnet'):null,
     notes:(d.notes||'').trim(),interest_note:bset?.interest_note||'',is_storno:false,preview};
 }
 async function createInvoice(inv){
