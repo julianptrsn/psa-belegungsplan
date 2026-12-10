@@ -2870,9 +2870,27 @@ function calcInvoice(lines,o){
 // Nächte einer Rechnung: Geht der Aufenthalt weiter (Folgerechnung), zählt der letzte Tag als Nacht (01.–30.11. = 30).
 // Reist der Gast am Enddatum ab, zählt der Abreisetag nicht (10.–17.11. = 7).
 const invNights=(from,to,dep)=>from&&to?diff(from,to)+(dep?0:1):0;
+// Kein Preis in der Buchung: Preis pro Nacht aus der letzten Rechnung dieser Buchung
+// oder aus der vorherigen Buchung derselben Firma (zuerst gleiche Wohnung) übernehmen
+function fallbackNightPrice(b){
+  if(!b)return null;
+  const c=cancelledNumbers();
+  const inv=invoices.filter(i=>i.booking_id===b.id&&!i.is_storno&&!isCancelled(c,i)).sort((a,x)=>(a.period_end||'')<(x.period_end||'')?1:-1)[0];
+  if(inv){
+    const nl=Array.isArray(inv.lines)?inv.lines.find(l=>l.kind==='night'&&+l.price>0):null;
+    const pr=nl?+nl.price:inv.unit_price!=null&&+inv.unit_price>0?+inv.unit_price:(inv.quantity>0&&inv.net!=null?r2(+inv.net/+inv.quantity):null);
+    if(pr)return{price:pr,src:'aus Rechnung '+inv.number};
+  }
+  const prev=bookings.filter(x=>x.id!==b.id&&sameCo(x.company,b.company)&&x.price!==''&&x.price!=null&&+x.price>0&&x.start<=b.start)
+    .sort((a,x)=>(a.unitId===b.unitId)-(x.unitId===b.unitId)||(a.start<x.start?-1:1)).pop();
+  if(prev){const pr=prev.priceModel==='pp_night'&&+b.persons?r2(+prev.price*(+b.persons)):r2(perNight(prev));
+    return{price:pr,src:'aus der vorherigen Buchung '+fmt(prev.start)+' – '+endTxt(prev)+(prev.unitId!==b.unitId?' ('+unitName(prev.unitId)+')':'')+(prev.priceModel==='pp_night'&&+b.persons?', '+eur2(+prev.price)+' pro Person × '+b.persons:'')}}
+  return null;
+}
 function defaultLines(b,from,to,dep){
   const nights=invNights(from,to,dep);
   if(!b||nights<1)return[{kind:'night',text:'Übernachtungen',qty:'',price:'',vat:7}];
+  if(b.price===''||b.price==null){const fb=fallbackNightPrice(b);return[{kind:'night',text:'Übernachtungen',qty:nights,price:fb?fb.price:'',vat:7}]}
   const p=+b.price||0,pers=+b.persons||0;
   switch(b.priceModel){
     case'pp_night':return[{kind:'night',text:'Übernachtungen',qty:nights,price:r2(p*pers),vat:7}];
@@ -2884,7 +2902,8 @@ function defaultLines(b,from,to,dep){
 function priceSrc(b){
   const p=+b.price||0,n=+b.persons||0;
   let t;
-  if(b.price===''||b.price==null)t='In der Buchung ist kein Preis hinterlegt – bitte Einzelpreis eintragen.';
+  if(b.price===''||b.price==null){const fb=fallbackNightPrice(b);
+    return el('div',{class:fb?'hint':'warnbox',text:fb?'In der Buchung ist kein Preis hinterlegt – übernommen '+fb.src+': '+eur2(fb.price)+' pro Nacht. Tipp: Preis in der Buchung eintragen.':'In der Buchung ist kein Preis hinterlegt – bitte Einzelpreis eintragen.'})}
   else if(b.priceModel==='pp_night')t='Preis aus der Buchung: '+eur2(p)+' pro Person/Nacht × '+n+' '+(n===1?'Person':'Personen')+' = '+eur2(r2(p*n))+' pro Nacht.';
   else t='Preis aus der Buchung: '+eur2(perNight(b))+' pro Nacht ('+eur2(p)+' '+PRICE_SHORT[b.priceModel]+'). Stimmt das nicht, bitte den Preis in der Buchung korrigieren (z. B. auf „pro Person/Nacht“).';
   const odd=b.priceModel!=='pp_night'&&Math.abs(perNight(b)*2-Math.round(perNight(b)*2))>0.001;
@@ -3405,6 +3424,20 @@ async function buildPhotoPdf(ins,inv){
   if(!n)throw new Error('Die Fotos konnten nicht geladen werden');
   return await doc.save();
 }
+// Direkter Mailversand über die Supabase-Funktion "send-mail" (SMTP des eigenen Postfachs)
+let mailSvc=null; // Promise -> {configured,from} oder null (Funktion fehlt)
+function checkMailService(){
+  if(!mailSvc)mailSvc=sb.functions.invoke('send-mail',{body:{ping:true}}).then(({data,error})=>error||!data?.ok?null:data).catch(()=>null);
+  return mailSvc;
+}
+const b64=bytes=>{let s='';const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);for(let k=0;k<u.length;k+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(k,k+0x8000));return btoa(s)};
+async function sendMailDirect(msg){
+  const {data,error}=await sb.functions.invoke('send-mail',{body:msg});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j?.error)m=j.error}catch(e){}throw new Error(m)}
+  if(!data?.ok)throw new Error(data?.error||'Unbekannter Fehler');
+}
+// Rechnungen zu Wohnungen dieser Eigentümer gehen automatisch in Kopie an:
+const OWNER_CC={'Torben Schmidt':['info@n-ralfs.de']};
 function openSendDrawer(i,kind){
   const d=invDoc(i),is=d.issuer_snapshot,cs=d.customer_snapshot,c=d.customerRec;
   const en=(cs.language||c?.language)==='en';
@@ -3412,7 +3445,8 @@ function openSendDrawer(i,kind){
   const level=kind==='reminder'?reminderLevel(i):0;
   const fee=level>=2?+(bset?.dunning2_fee??40):0;
   const title=kind==='reminder'?(level>=2?level+'. Mahnung':'Zahlungserinnerung'):kind==='xrechnung'?'E-Rechnung':'Rechnung';
-  const st={to,subject:'',body:''};
+  const ccDefault=(OWNER_CC[i.unit_id?UNIT[i.unit_id]?.owner:d.issuer]||[]).join(', ');
+  const st={to,cc:ccDefault,subject:'',body:''};
   const greet=en?'Dear Sir or Madam,':'Sehr geehrte Damen und Herren,';
   const sign=(en?'Kind regards':'Mit freundlichen Grüßen')+'\n'+(is.contact_name||'')+'\n'+(is.name||'')+(is.phone?'\n'+is.phone:'')+(is.email?'\n'+is.email:'');
   if(kind==='reminder'){
@@ -3427,6 +3461,7 @@ function openSendDrawer(i,kind){
       (i.due_date&&!i.is_storno?'\n'+(en?'Payment is due on '+fmtL(i.due_date)+'.':'Bitte überweisen Sie den Betrag bis zum '+fmtL(i.due_date)+' unter Angabe der Rechnungsnummer.'):'')+'\n\n'+sign;
   }
   const toIn=el('input',{id:'sm-to',value:st.to,placeholder:'kunde@firma.de'});toIn.addEventListener('input',()=>st.to=toIn.value);
+  const ccIn=el('input',{id:'sm-cc',value:st.cc,placeholder:'optional'});ccIn.addEventListener('input',()=>st.cc=ccIn.value);
   const subIn=el('input',{id:'sm-sub',value:st.subject});subIn.addEventListener('input',()=>st.subject=subIn.value);
   const bodyIn=el('textarea',{id:'sm-body',rows:'10'});bodyIn.value=st.body;bodyIn.addEventListener('input',()=>st.body=bodyIn.value);
   const files=kind==='reminder'?[title+' '+i.number+'.pdf']:kind==='xrechnung'?[invFileBase(i)+'_XRechnung.xml',invFileBase(i)+'.pdf']:[invFileBase(i)+'.pdf'];
@@ -3442,34 +3477,59 @@ function openSendDrawer(i,kind){
   phCb.addEventListener('change',()=>{drawFiles();setPhSent(phCb.checked)});drawFiles();
   if(nPh)setPhSent(true);
   const problems=kind==='xrechnung'?xrechnungProblems(i):[];
-  const go=el('button',{class:'btn primary'},'Anhang laden & Mailprogramm öffnen');go.disabled=!!problems.length;
+  // Anhänge als Bytes (für Download und direkten Versand)
+  const buildAttachments=async()=>{
+    const out=[];
+    if(kind==='reminder'){const r=await buildReminderPdf(i,level);out.push({filename:files[0],contentType:'application/pdf',bytes:r.bytes})}
+    else{
+      if(kind==='xrechnung')out.push({filename:files[0],contentType:'application/xml',bytes:new TextEncoder().encode(buildXRechnung(i))});
+      out.push({filename:invFileBase(i)+'.pdf',contentType:'application/pdf',bytes:await invoicePdfBytes(i)});
+    }
+    if(nPh&&phCb.checked){toast('Fotodokumentation wird erstellt …');out.push({filename:phName,contentType:'application/pdf',bytes:await buildPhotoPdf(insp,i)})}
+    return out;
+  };
+  const markSent=async how=>{
+    if(!canWrite)return;
+    const upd=kind==='reminder'?{dunning_level:level,dunning_at:TODAY}:{sent_at:new Date().toISOString()};
+    const {error}=await sb.from('invoices').update(upd).eq('id',i.id);
+    if(!error){toast(how==='direct'?(kind==='reminder'?title+' versendet':'Rechnung versendet')+' an '+st.to:(kind==='reminder'?title+' vermerkt':'Versand vermerkt'));await loadBookings()}
+  };
+  const go=el('button',{class:'btn'},'Mailprogramm öffnen');go.disabled=!!problems.length;
   go.addEventListener('click',async()=>{
     if(!st.to.trim()){toast('Bitte eine Empfängeradresse eintragen.');return}
     go.disabled=true;
-    try{
-      if(kind==='reminder'){const r=await buildReminderPdf(i,level);downloadBytes(r.bytes,files[0],'application/pdf')}
-      else if(kind==='xrechnung'){downloadXRechnung(i);await downloadInvoicePdf(i)}
-      else await downloadInvoicePdf(i);
-      if(nPh&&phCb.checked){toast('Fotodokumentation wird erstellt …');downloadBytes(await buildPhotoPdf(insp,i),phName,'application/pdf')}
-    }catch(e){go.disabled=false;toast('Anhang konnte nicht erzeugt werden: '+e.message);return}
-    location.href='mailto:'+encodeURIComponent(st.to.replace(/\s/g,'')).replace(/%2C/g,',')+'?subject='+encodeURIComponent(st.subject)+'&body='+encodeURIComponent(st.body);
-    // Versand vermerken
-    if(canWrite){
-      const upd=kind==='reminder'?{dunning_level:level,dunning_at:TODAY}:{sent_at:new Date().toISOString()};
-      const {error}=await sb.from('invoices').update(upd).eq('id',i.id);
-      if(!error){toast(kind==='reminder'?title+' vermerkt':'Versand vermerkt');await loadBookings()}
-    }
+    try{for(const a of await buildAttachments())downloadBytes(a.bytes,a.filename,a.contentType)}
+    catch(e){go.disabled=false;toast('Anhang konnte nicht erzeugt werden: '+e.message);return}
+    location.href='mailto:'+encodeURIComponent(st.to.replace(/\s/g,'')).replace(/%2C/g,',')+'?'+(st.cc.trim()?'cc='+encodeURIComponent(st.cc.replace(/\s/g,'')).replace(/%2C/g,',')+'&':'')+'subject='+encodeURIComponent(st.subject)+'&body='+encodeURIComponent(st.body);
+    await markSent('mailto');
     go.disabled=false;
+  });
+  const send=el('button',{class:'btn primary',hidden:true},'Jetzt senden');
+  const svcHint=el('div',{class:'hint',text:'Prüfe den direkten Versand …'});
+  send.addEventListener('click',async()=>{
+    if(!st.to.trim()){toast('Bitte eine Empfängeradresse eintragen.');return}
+    send.disabled=true;go.disabled=true;send.textContent='Wird gesendet …';
+    try{
+      const atts=await buildAttachments();
+      await sendMailDirect({to:st.to,cc:st.cc,subject:st.subject,text:st.body,replyTo:is.email||undefined,
+        attachments:atts.map(a=>({filename:a.filename,contentType:a.contentType,base64:b64(a.bytes)}))});
+      await markSent('direct');openInvoiceDetail(i.id);
+    }catch(e){send.disabled=false;go.disabled=!!problems.length;send.textContent='Jetzt senden';toast('Senden hat nicht geklappt: '+e.message)}
+  });
+  if(canWrite)checkMailService().then(svc=>{
+    if(svc?.configured){send.hidden=!!problems.length;svcHint.textContent='„Jetzt senden“ verschickt die Mail mit allen Anhängen direkt von '+svc.from+'. Eine Kopie geht an euer Postfach.'}
+    else svcHint.textContent='Die Anhänge werden heruntergeladen und dein Mailprogramm öffnet sich mit Empfänger, Betreff und Text. Bitte die Dateien aus dem Download-Ordner anhängen und senden.'+(svc?' Der direkte Versand ist vorbereitet, aber die Zugangsdaten fehlen noch.':'');
   });
   showDrawer(title+' per E-Mail · '+i.number,el('div',{class:'body'},
     problems.length?el('div',{class:'warnbox'},...problems.map(t=>el('div',{text:t}))):null,
     fld('sm-to','An',toIn,el('div',{class:'hint',text:to?'Aus dem Kundenstamm':'Keine E-Mail-Adresse beim Kunden hinterlegt'})),
+    fld('sm-cc','Kopie (CC)',ccIn,ccDefault?el('div',{class:'hint',text:'Automatisch für Wohnungen von '+(i.unit_id?UNIT[i.unit_id]?.owner:d.issuer)}):null),
     fld('sm-sub','Betreff',subIn),fld('sm-body','Text',bodyIn),
     el('div',{class:'field'},el('label',{text:'Anhang'}),fileList),
     nPh?el('label',{class:'check',for:'sm-photos'},phCb,el('span',{text:'Fotos der Abnahme vom '+fmt(insp.inspected_on)+' anhängen ('+nPh+' '+(nPh===1?'Foto':'Fotos')+', als eine PDF-Datei)'})):null,
-    el('div',{class:'hint',text:'Die Anhänge werden heruntergeladen und dein Mailprogramm öffnet sich mit Empfänger, Betreff und Text. Bitte die Dateien aus dem Download-Ordner anhängen und senden. Der direkte Versand aus dem Tool folgt mit dem Mail-Dienst.'}),
+    svcHint,
     kind==='reminder'&&fee?el('div',{class:'hint',text:'Mit Verzugspauschale '+eur2(fee)+' (ab der 2. Mahnung).'}):null),
-    el('footer',{},el('button',{class:'btn',onclick:()=>openInvoiceDetail(i.id)},'Zurück'),el('span',{class:'grow'}),go),true);
+    el('footer',{},el('button',{class:'btn',onclick:()=>openInvoiceDetail(i.id)},'Zurück'),el('span',{class:'grow'}),go,send),true);
 }
 
 /* --- Storno für Zervant-Importe (Storno bekommt eine Nummer aus dem Tool) --- */
