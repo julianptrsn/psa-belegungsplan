@@ -117,6 +117,19 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.info{background:var(--accent-soft);color:var(--accent)}
 .pill.neutral{background:var(--sunk);color:var(--muted)}
+.mlog{display:grid;gap:8px;margin-top:4px}
+.mlog h4{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mlog .ev{border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;gap:5px;background:var(--surface)}
+.mlog .ev-h{font-size:13px;color:var(--fg);font-weight:600;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+.mlog .ev-h small{font-weight:500;color:var(--muted)}
+.mlog .rc{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px}
+.mlog .rc .role{font-size:11px;color:var(--faint);min-width:22px}
+.mlog .rc .addr{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.mlog .op{font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.mlog .op i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--faint)}
+.mlog .op.on{color:var(--ok)} .mlog .op.on i{background:var(--ok)}
+.mlog .op.off{color:var(--muted)}
+.mlog>.hint{font-size:12px;color:var(--faint)}
 /* Statistik */
 .stats-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;position:relative}
 .st-pop{position:absolute;z-index:12;right:0;top:calc(100% + 8px);width:min(360px,100%);display:grid;gap:12px;padding:16px;border-radius:16px;
@@ -3248,14 +3261,17 @@ async function openInvoiceDetail(id){
     menu);
   actions.prepend(toolbar);
   const sentInfo=[i.sent_at?'Versendet am '+fmt(i.sent_at.slice(0,10)):'',i.dunning_level?(i.dunning_level>=2?i.dunning_level+'. Mahnung':'Zahlungserinnerung')+' am '+fmt(i.dunning_at):''].filter(Boolean).join(' · ');
-  if(sentInfo)actions.append(el('div',{class:'hint',text:sentInfo}));
+  const logBox=el('div',{class:'mlog'});
+  if(sentInfo)logBox.append(el('div',{class:'hint',text:sentInfo}));
+  renderMailLog(i,logBox,sentInfo);
   if(canWrite&&i.source==='tool'&&!i.file_path){
     actions.append(el('div',{class:'warnbox'},el('span',{text:'Das PDF fehlt noch. '}),el('button',{class:'btn small',onclick:async e=>{e.target.disabled=true;const ok=await storeInvoicePdf(i);toast(ok?'PDF abgelegt':'PDF konnte nicht abgelegt werden');await loadBookings();openInvoiceDetail(i.id)}},'PDF erzeugen')));
   }
   const b=i.booking_id?bookings.find(x=>x.id===i.booking_id):null;
   const body=el('div',{class:'body'},summary,el('div',{},el('span',{class:'pill '+st.cls,text:st.label})),linesView,
     i.notes?el('div',{class:'hint',text:'Hinweis: '+i.notes}):null,actions,confirmBox,
-    b?el('button',{class:'btn small',style:'justify-self:start',onclick:()=>openDrawer(b.id)},'Zur Buchung: '+(b.company||'')+' · '+fmt(b.start)+' – '+endTxt(b)):null);
+    b?el('button',{class:'btn small',style:'justify-self:start',onclick:()=>openDrawer(b.id)},'Zur Buchung: '+(b.company||'')+' · '+fmt(b.start)+' – '+endTxt(b)):null,
+    logBox);
   const footer=el('footer',{},el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Schließen'));
   showDrawer((i.is_storno?'Storno ':'Rechnung ')+i.number,body,footer);
 }
@@ -3457,6 +3473,41 @@ async function sendMailDirect(msg){
   if(error){let m=error.message;try{const j=await error.context.json();if(j?.error)m=j.error}catch(e){}throw new Error(m)}
   if(!data?.ok)throw new Error(data?.error||'Unbekannter Fehler');
 }
+/* --- Versand-Logbuch: wann an wen versendet, wann geöffnet --- */
+let mailLogHook=null;
+const fmtTs=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
+async function renderMailLog(i,box,legacy){
+  const draw=async()=>{
+    if(!box.isConnected&&box.dataset.drawn)return;
+    const {data,error}=await sb.from('mail_log').select('*').eq('invoice_id',i.id).order('sent_at',{ascending:false});
+    box.dataset.drawn='1';
+    if(error||!data?.length){box.replaceChildren(...(legacy?[el('div',{class:'hint',text:legacy+(error?'':' · Details wurden vor dem Logbuch nicht erfasst')})]:[]));return}
+    const batches=[];const by={};
+    for(const r of data){if(!by[r.batch]){by[r.batch]=[];batches.push(by[r.batch])}by[r.batch].push(r)}
+    const evs=batches.map(rs=>{
+      const r0=rs[0];const who=memberNames[r0.sent_by]||'';
+      const head=el('div',{class:'ev-h'},el('span',{text:fmtTs(r0.sent_at)}),el('span',{text:'· '+(r0.label||(r0.kind==='reminder'?'Zahlungserinnerung':'Rechnung'))}),
+        el('small',{text:[who?'von '+who:'',r0.how==='mailto'?'über eigenes Mailprogramm':'über das Tool'].filter(Boolean).join(' · ')}));
+      const rows=rs.sort((a,b)=>(a.role==='cc')-(b.role==='cc')).map(r=>{
+        let op;
+        if(r.how==='mailto')op=el('span',{class:'op off',text:'Öffnung nicht erfassbar'});
+        else if(!r.token)op=el('span',{class:'op off',text:'Öffnung nicht erfasst'});
+        else if(r.first_opened_at){
+          const auto=(new Date(r.first_opened_at)-new Date(r.sent_at))<60000&&r.open_count<=1;
+          op=el('span',{class:'op on',title:(r.last_open_ua||'')+(r.open_count>1?'\nzuletzt: '+fmtTs(r.last_opened_at):'')},el('i'),
+            el('span',{text:'geöffnet '+fmtTs(r.first_opened_at)+(r.open_count>1?' ('+r.open_count+'×)':'')+(auto?' · evtl. automatisch':'')}));
+        }else op=el('span',{class:'op'},el('i'),el('span',{text:'noch nicht geöffnet'}));
+        return el('div',{class:'rc'},el('span',{class:'role',text:r.role==='cc'?'CC':r.role==='mailto'?'':'An'}),el('span',{class:'addr',text:r.rcpt,title:r.rcpt}),op);
+      });
+      return el('div',{class:'ev'},head,...rows);
+    });
+    const tracked=data.some(r=>r.token);
+    box.replaceChildren(el('h4',{text:'Versand-Logbuch'}),...evs,
+      tracked?el('div',{class:'hint',text:'Öffnungen werden über ein unsichtbares Bild erkannt. Blockiert das Mailprogramm Bilder, bleibt „noch nicht geöffnet“ stehen; manche Mailserver laden das Bild beim Prüfen automatisch („evtl. automatisch“).'}):null);
+  };
+  mailLogHook=id=>{if(id===i.id||!id){if(box.isConnected)draw();else mailLogHook=null}};
+  await draw();
+}
 // Rechnungen zu Wohnungen dieser Eigentümer gehen automatisch in Kopie an:
 const OWNER_CC={'Torben Schmidt':['info@n-ralfs.de']};
 function openSendDrawer(i,kind){
@@ -3513,6 +3564,8 @@ function openSendDrawer(i,kind){
     if(!canWrite)return;
     const upd=kind==='reminder'?{dunning_level:level,dunning_at:TODAY}:{sent_at:new Date().toISOString()};
     const {error}=await sb.from('invoices').update(upd).eq('id',i.id);
+    if(how==='mailto'){try{await sb.from('mail_log').insert({invoice_id:i.id,batch:crypto.randomUUID(),kind,label:title,how:'mailto',
+      rcpt:[st.to,st.cc&&st.cc.trim()?'CC: '+st.cc:''].filter(Boolean).join(' · '),role:'mailto',subject:st.subject,attachments:files})}catch(e){}}
     if(!error){toast(how==='direct'?(kind==='reminder'?title+' versendet':'Rechnung versendet')+' an '+st.to:(kind==='reminder'?title+' vermerkt':'Versand vermerkt'));await loadBookings()}
   };
   const go=el('button',{class:'btn'},'Mailprogramm öffnen');go.disabled=!!problems.length;
@@ -3526,6 +3579,8 @@ function openSendDrawer(i,kind){
     go.disabled=false;
   });
   const send=el('button',{class:'btn primary',hidden:true},'Jetzt senden');
+  const trCb=el('input',{type:'checkbox',id:'sm-track'});trCb.checked=true;
+  const trRow=el('label',{class:'check',for:'sm-track',hidden:true},trCb,el('span',{text:'Öffnung der Mail im Logbuch erfassen'}));
   const svcHint=el('div',{class:'hint',text:'Prüfe den direkten Versand …'});
   send.addEventListener('click',async()=>{
     if(!st.to.trim()){toast('Bitte eine Empfängeradresse eintragen.');return}
@@ -3533,12 +3588,13 @@ function openSendDrawer(i,kind){
     try{
       const atts=await buildAttachments();
       await sendMailDirect({to:st.to,cc:st.cc,subject:st.subject,text:st.body,replyTo:is.email||undefined,
+        invoiceId:i.id,kind,label:title,track:trCb.checked,
         attachments:atts.map(a=>({filename:a.filename,contentType:a.contentType,base64:b64(a.bytes)}))});
       await markSent('direct');openInvoiceDetail(i.id);
     }catch(e){send.disabled=false;go.disabled=!!problems.length;send.textContent='Jetzt senden';toast('Senden hat nicht geklappt: '+e.message)}
   });
   if(canWrite)checkMailService().then(svc=>{
-    if(svc?.configured){send.hidden=!!problems.length;svcHint.textContent='„Jetzt senden“ verschickt die Mail mit allen Anhängen direkt von '+svc.from+'. Eine Kopie geht an euer Postfach.'}
+    if(svc?.configured){send.hidden=!!problems.length;trRow.hidden=!!problems.length;svcHint.textContent='„Jetzt senden“ verschickt die Mail mit allen Anhängen direkt von '+svc.from+'. Eine Kopie geht an euer Postfach.'}
     else svcHint.textContent='Die Anhänge werden heruntergeladen und dein Mailprogramm öffnet sich mit Empfänger, Betreff und Text. Bitte die Dateien aus dem Download-Ordner anhängen und senden.'+(svc?' Der direkte Versand ist vorbereitet, aber die Zugangsdaten fehlen noch.':'');
   });
   showDrawer(title+' per E-Mail · '+i.number,el('div',{class:'body'},
@@ -3548,7 +3604,7 @@ function openSendDrawer(i,kind){
     fld('sm-sub','Betreff',subIn),fld('sm-body','Text',bodyIn),
     el('div',{class:'field'},el('label',{text:'Anhang'}),fileList),
     nPh?el('label',{class:'check',for:'sm-photos'},phCb,el('span',{text:'Fotos der Abnahme vom '+fmt(insp.inspected_on)+' anhängen ('+nPh+' '+(nPh===1?'Foto':'Fotos')+', als eine PDF-Datei)'})):null,
-    svcHint,
+    trRow,svcHint,
     kind==='reminder'&&fee?el('div',{class:'hint',text:'Mit Verzugspauschale '+eur2(fee)+' (ab der 2. Mahnung).'}):null),
     el('footer',{},el('button',{class:'btn',onclick:()=>openInvoiceDetail(i.id)},'Zurück'),el('span',{class:'grow'}),go,send),true);
 }
@@ -4182,6 +4238,7 @@ async function startApp(session){
     .on('postgres_changes',{event:'*',schema:'public',table:'customers'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'inspections'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'inspection_items'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'mail_log'},p=>{if(mailLogHook)mailLogHook((p.new||p.old)?.invoice_id)})
     .subscribe();
 }
 function stopApp(){

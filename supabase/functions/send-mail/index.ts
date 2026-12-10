@@ -9,6 +9,8 @@
 //   SMTP_PASS   Passwort des Postfachs (bei Google: App-Passwort)
 //   MAIL_FROM   Absender, z. B. "PSA Immobilien GmbH <info@ma-fl.de>"
 //   MAIL_BCC    optional: Kopie jeder gesendeten Mail, z. B. info@ma-fl.de
+// Mit invoiceId schreibt die Funktion ins Versand-Logbuch (Tabelle mail_log, SQL 18); mit track=true
+// bekommt jeder Empfänger ein eigenes Zählpixel (Edge Function "mail-open").
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // nodemailer statt denomailer: erzeugt RFC-saubere Kopfzeilen (Date, Message-ID, kodierte Umlaute/Gedankenstriche).
 // denomailer-Mails wurden von IONOS/1&1/GMX/web.de mit „554 Reject due to policy restrictions“ (Fall r0735 = fehlerhafte Kopfzeile) abgelehnt.
@@ -70,18 +72,51 @@ Deno.serve(async (req) => {
     const seen = new Set(to.map((m) => m.toLowerCase()));
     const ccU = cc.filter((m) => !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
     const bccU = bcc.filter((m) => !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
-    const info = await transport.sendMail({
-      from: env("MAIL_FROM"),
-      to, cc: ccU.length ? ccU : undefined, bcc: bccU.length ? bccU : undefined,
+    const text = String(body.text || "");
+    const subject = String(body.subject || "");
+    const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = (pixelUrl?: string) =>
+      `<!DOCTYPE html><html><body><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1a1a1a">` +
+      esc(text).replace(/\r?\n/g, "<br>\n") + `</div>` +
+      (pixelUrl ? `<img src="${pixelUrl}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : "") +
+      `</body></html>`;
+    const base = {
+      from: env("MAIL_FROM"), to, cc: ccU.length ? ccU : undefined,
       replyTo: body.replyTo && okMail(body.replyTo) ? body.replyTo : undefined,
-      subject: String(body.subject || ""),
-      text: String(body.text || ""),
-      attachments,
-      messageId: `<${crypto.randomUUID()}@${domain}>`,
-      date: new Date(),
-    });
+      subject, text, attachments, date: new Date(),
+    };
+    const msgId = () => `<${crypto.randomUUID()}@${domain}>`;
+
+    // Logbuch: eine Zeile je Empfänger (An + CC); mit Zählpixel, wenn gewünscht
+    const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId : "";
+    const rcpts = [...to.map((m) => ({ m, role: "to" })), ...ccU.map((m) => ({ m, role: "cc" }))];
+    let rows: { rcpt: string; role: string; token: string | null }[] = [];
+    let logged = false;
+    if (invoiceId) {
+      const batch = crypto.randomUUID();
+      rows = rcpts.map(({ m, role }) => ({ rcpt: m, role, token: body.track ? crypto.randomUUID() : null }));
+      const { error } = await sb.from("mail_log").insert(rows.map((r) => ({
+        invoice_id: invoiceId, batch, kind: String(body.kind || "invoice"), label: body.label ? String(body.label) : null,
+        how: "direct", rcpt: r.rcpt, role: r.role, subject, token: r.token,
+        attachments: attachments.map((x: { filename: string }) => x.filename),
+      })));
+      logged = !error;
+      if (error) rows = rows.map((r) => ({ ...r, token: null })); // Tabelle fehlt o. Ä.: ohne Logbuch weiter senden
+    }
+    const fnBase = env("SUPABASE_URL").replace(/\/$/, "") + "/functions/v1/mail-open?t=";
+    if (rows.some((r) => r.token)) {
+      // Jeder Empfänger bekommt die gleiche Mail (gleiche An/CC-Zeilen), aber sein eigenes Zählpixel
+      for (const r of rows) {
+        await transport.sendMail({ ...base, html: html(r.token ? fnBase + r.token : undefined), messageId: msgId(),
+          envelope: { from: fromAddr, to: [r.rcpt] } });
+      }
+      // Kopie an das eigene Postfach – ohne Pixel, damit eigenes Lesen nicht als Öffnung zählt
+      if (bccU.length) await transport.sendMail({ ...base, html: html(), messageId: msgId(), envelope: { from: fromAddr, to: bccU } });
+    } else {
+      await transport.sendMail({ ...base, bcc: bccU.length ? bccU : undefined, html: html(), messageId: msgId() });
+    }
     transport.close();
-    return json({ ok: true, id: info.messageId, accepted: info.accepted, rejected: info.rejected });
+    return json({ ok: true, logged, tracked: rows.some((r) => r.token) });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
