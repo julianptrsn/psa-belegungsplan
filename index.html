@@ -242,6 +242,7 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
 #inv-unit-sel{height:38px;width:100%;box-sizing:border-box;padding:0 30px 0 10px;font-size:14px;border:1px solid var(--glass-line,var(--line));border-radius:10px;background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9c1c6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/10px;color:var(--fg);-webkit-appearance:none;appearance:none}
 #inv-unit-sel option,#inv-unit-sel optgroup{color:#111}
 .del-draft{display:inline-flex;align-items:center;gap:8px}.del-q{font-size:13px;color:var(--bad);font-weight:600;white-space:nowrap}
+.quick .btn[aria-pressed="true"]{border-color:var(--gold,#E7A33E);color:var(--gold,#E7A33E);background:rgba(231,163,62,.12)}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -2970,17 +2971,19 @@ function drawInvoiceDrawer(){
   const fromIn=el('input',{id:'iv-from',type:'date',value:d.from}),toIn=el('input',{id:'iv-to',type:'date',value:d.to});
   const perHint=el('div',{class:'hint'});
   const extHint=el('div',{class:'ext'});
-  const refill=el('button',{type:'button',class:'btn small',onclick:()=>{d.lines=defaultLines(bk,d.from,d.to,d.depart).concat(d.lines.filter(l=>l.kind!=='night'));drawLines();upd()}},'Nächte neu berechnen');
+  // Bei einer Verlängerung bleibt die Übernachtungs-Position der Vorrechnung (Preis, Text, USt.) erhalten, nur die Nächte ändern sich
+  const nightLines=()=>d.keepNight?[{...d.keepNight,qty:invNights(d.from,d.to,d.depart)>0?invNights(d.from,d.to,d.depart):''}]:defaultLines(bk,d.from,d.to,d.depart);
+  const refill=el('button',{type:'button',class:'btn small',onclick:()=>{d.lines=nightLines().concat(d.lines.filter(l=>l.kind!=='night'));drawLines();upd()}},'Nächte neu berechnen');
   const depCb=el('input',{type:'checkbox',id:'iv-dep'});depCb.checked=!!d.depart;
-  const relines=()=>{d.lines=defaultLines(bk,d.from,d.to,d.depart).concat(d.lines.filter(l=>l.kind!=='night'));drawLines();upd()};
-  depCb.addEventListener('change',()=>{d.depart=depCb.checked;bk?relines():upd()});
+  const relines=()=>{d.lines=nightLines().concat(d.lines.filter(l=>l.kind!=='night'));drawLines();upd()};
+  depCb.addEventListener('change',()=>{d.depart=depCb.checked;bk||d.keepNight?relines():upd()});
   const depLabel=el('span');
-  fromIn.addEventListener('input',()=>{d.from=fromIn.value;bk?relines():upd()});
-  toIn.addEventListener('input',()=>{d.to=toIn.value;if(bk){d.depart=d.to===lastDay(bk)&&d.depart;depCb.checked=d.depart;relines()}else upd()});
+  fromIn.addEventListener('input',()=>{d.from=fromIn.value;bk||d.keepNight?relines():upd()});
+  toIn.addEventListener('input',()=>{d.to=toIn.value;if(bk){d.depart=d.to===lastDay(bk)&&d.depart;depCb.checked=d.depart;relines()}else if(d.keepNight)relines();else upd()});
   // Schnellwahl: Zeitraum ab dem ersten offenen Tag, Nächte und Abgabe werden neu berechnet, die Buchung bei Bedarf verlängert
   const setTo=to=>{d.to=to;toIn.value=to;d.depart=false;depCb.checked=false;relines()};
   const monthEndAfter=s=>{const n=addMonths(addDays(s,-1),1);return addDays(addMonths(n.slice(0,7)+'-01',1),-1)};
-  const presets=bk?el('div',{class:'quick'},
+  const presets=bk||d.keepNight?el('div',{class:'quick'},
     el('button',{type:'button',class:'btn small',onclick:()=>{if(!d.from)return;setTo(monthEndAfter(d.from))}},'1 Monat (bis Monatsende)'),
     el('button',{type:'button',class:'btn small',onclick:()=>{if(!d.from)return;setTo(addDays(d.from,27))}},'4 Wochen'),
     el('button',{type:'button',class:'btn small',onclick:()=>{if(!d.from)return;setTo(addDays(d.from,13))}},'2 Wochen')):null;
@@ -3230,7 +3233,9 @@ async function openInvoiceDetail(id){
     i.paid_at?mi('Beleg herunterladen',()=>pdfMode('receipt','Zahlungsbeleg')):null,
     canWrite&&!i.is_storno?mi('Als neu kopieren',()=>copyInvoice(i)):null,
     canWrite&&i.source!=='tool'?mi('Löschen',askDelete,'danger'):null));
+  const canExtend=canWrite&&billingReady&&!i.is_storno&&st.key!=='cancelled'&&!!i.period_end&&!!i.unit_id;
   const toolbar=el('div',{class:'quick'},
+    canExtend?el('button',{class:'btn small primary',onclick:()=>extendInvoice(i)},'Verlängerung'):null,
     canWrite&&isOpen?el('button',{class:'btn small',onclick:()=>openSendDrawer(i,'reminder')},(i.dunning_level?'Nächste Mahnung':'Zahlungserinnerung')+' senden'):null,
     i.file_path||i.source==='tool'?el('button',{class:'btn small',onclick:()=>i.file_path?showInvoicePdf(i):buildInvoicePdf(invDoc(i)).then(openPdfBlob)},'Anzeigen'):null,
     menu);
@@ -3557,6 +3562,38 @@ async function stornoImported(i){
 }
 
 /* --- Als neu kopieren: neue Rechnung mit Kunde, Wohnung und Positionen, Zeitraum direkt im Anschluss --- */
+// Verlängerung: neue Rechnung im Anschluss an diese, alles übernommen – nur die Dauer wird gewählt
+function extendInvoice(i){
+  const d=invDoc(i);
+  const from=addDays(invLastNight(i),1);
+  const night=d.lines.find(l=>l.kind==='night')||(i.unit_price!=null?{kind:'night',text:'Übernachtungen',price:+i.unit_price,vat:i.vat_rate!=null?+i.vat_rate:7}:null);
+  const b=i.booking_id?bookings.find(x=>x.id===i.booking_id):null;
+  const cust=d.customerRec||matchCustomer(i.customer||'');
+  let to=addDays(from,13);
+  const toIn=el('input',{type:'date',id:'ext-to',value:to,min:from});
+  const info=el('div',{class:'pill'});
+  const updInfo=()=>{const n=to>=from?diff(from,to)+1:0;info.textContent=n+(n===1?' Nacht':' Nächte')+' · '+fmt(from)+' – '+fmt(to)+(night&&n?' · '+eur2(r2(n*(+night.price)))+' netto':'')};
+  const pick=t=>{to=t;toIn.value=t;updInfo();chips.forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.to===t)))};
+  const opts=[['1 Woche',addDays(from,6)],['2 Wochen',addDays(from,13)],['3 Wochen',addDays(from,20)],['4 Wochen',addDays(from,27)],['Bis Monatsende',addDays(addMonths(from.slice(0,7)+'-01',1),-1)]];
+  const chips=opts.map(([l,t])=>el('button',{type:'button',class:'btn small','data-to':t,'aria-pressed':String(t===to),onclick:()=>pick(t)},l));
+  toIn.addEventListener('input',()=>{if(toIn.value){to=toIn.value;updInfo();chips.forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.to===to)))}});
+  updInfo();
+  const go=el('button',{class:'btn primary',onclick:()=>{
+    if(!(to>=from)){toast('Das Ende muss nach dem '+fmt(addDays(from,-1))+' liegen.');return}
+    const keep=night?{kind:'night',text:night.text||'Übernachtungen',price:+night.price,vat:+night.vat}:null;
+    openInvoiceDrawer({bookingId:b?b.id:null,draft:{bookingId:b?b.id:'',unitId:i.unit_id||(SU()[0]||UNITS[0]).id,customerId:cust?.id||'',from,to,depart:false,
+      keepNight:keep,lines:keep?[{...keep,qty:diff(from,to)+1}]:defaultLines(b,from,to,false),
+      payDays:cust?cust.payment_days:(bset?.default_payment_days??3),exempt:!!cust?.lodging_exempt,exemptNote:cust?.lodging_exempt_note||'',notes:bset?.standard_note||''}});
+    if(!cust)toast('Kunde „'+(i.customer||'?')+'“ nicht im Kundenstamm – bitte in der Rechnung anlegen oder auswählen.');
+  }},'Weiter zur Rechnung');
+  showDrawer('Verlängerung · '+i.number,el('div',{class:'body'},
+    el('div',{class:'invsum'},el('div',{class:'h'},el('span',{text:(i.customer||'')+' · '+(i.unit_id?unitName(i.unit_id):'')}),el('span',{class:'num',text:night?eur2(+night.price)+' / Nacht':''})),
+      el('div',{class:'s',style:'padding:8px 12px',text:'Bisher abgerechnet bis '+fmtL(invLastNight(i))+'. Die neue Rechnung beginnt am '+fmtL(from)+'.'})),
+    el('div',{class:'field'},el('label',{text:'Wie lange?'}),el('div',{class:'quick'},...chips)),
+    fld('ext-to','Bis einschließlich (letzte Nacht)',toIn),info,
+    el('div',{class:'hint',text:'Kunde, Wohnung, Buchung und Preis pro Nacht werden aus Rechnung '+i.number+' übernommen. Du siehst die Rechnung vor dem Erstellen noch einmal.'+(b?' Die Buchung wird bei Bedarf automatisch verlängert.':'')})),
+    el('footer',{},el('button',{class:'btn',onclick:()=>openInvoiceDetail(i.id)},'Zurück'),el('span',{class:'grow'}),go),true);
+}
 function copyInvoice(i){
   const d=invDoc(i);
   const len=Math.max(1,diff(i.period_start,i.period_end)+1);
