@@ -10,7 +10,9 @@
 //   MAIL_FROM   Absender, z. B. "PSA Immobilien GmbH <info@ma-fl.de>"
 //   MAIL_BCC    optional: Kopie jeder gesendeten Mail, z. B. info@ma-fl.de
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+// nodemailer statt denomailer: erzeugt RFC-saubere Kopfzeilen (Date, Message-ID, kodierte Umlaute/Gedankenstriche).
+// denomailer-Mails wurden von IONOS/1&1/GMX/web.de mit „554 Reject due to policy restrictions“ (Fall r0735 = fehlerhafte Kopfzeile) abgelehnt.
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -52,25 +54,34 @@ Deno.serve(async (req) => {
       (a: { filename: string; contentType?: string; base64: string }) => ({
         filename: String(a.filename || "Anhang.pdf"),
         contentType: a.contentType || "application/pdf",
-        encoding: "base64" as const,
+        encoding: "base64",
         content: String(a.base64 || ""),
       }),
     );
 
     const port = Number(env("SMTP_PORT") || 465);
-    const client = new SMTPClient({
-      connection: { hostname: env("SMTP_HOST"), port, tls: port === 465, auth: { username: env("SMTP_USER"), password: env("SMTP_PASS") } },
+    const transport = nodemailer.createTransport({
+      host: env("SMTP_HOST"), port, secure: port === 465,
+      auth: { user: env("SMTP_USER"), pass: env("SMTP_PASS") },
     });
-    await client.send({
+    const fromAddr = (env("MAIL_FROM").match(/<([^>]+)>/)?.[1] || env("MAIL_FROM")).trim();
+    const domain = fromAddr.split("@")[1] || "localhost";
+    // Empfänger nicht doppelt: wer in An steht, nicht nochmal in CC/BCC
+    const seen = new Set(to.map((m) => m.toLowerCase()));
+    const ccU = cc.filter((m) => !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
+    const bccU = bcc.filter((m) => !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
+    const info = await transport.sendMail({
       from: env("MAIL_FROM"),
-      to, cc: cc.length ? cc : undefined, bcc: bcc.length ? [...new Set(bcc)] : undefined,
+      to, cc: ccU.length ? ccU : undefined, bcc: bccU.length ? bccU : undefined,
       replyTo: body.replyTo && okMail(body.replyTo) ? body.replyTo : undefined,
       subject: String(body.subject || ""),
-      content: String(body.text || ""),
+      text: String(body.text || ""),
       attachments,
+      messageId: `<${crypto.randomUUID()}@${domain}>`,
+      date: new Date(),
     });
-    await client.close();
-    return json({ ok: true });
+    transport.close();
+    return json({ ok: true, id: info.messageId, accepted: info.accepted, rejected: info.rejected });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
