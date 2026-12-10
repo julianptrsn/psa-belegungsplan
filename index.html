@@ -241,6 +241,7 @@ h2{font-size:15px;font-weight:700;font-stretch:108%;margin:0 0 10px;letter-spaci
 .proj-dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
 #inv-unit-sel{height:38px;width:100%;box-sizing:border-box;padding:0 30px 0 10px;font-size:14px;border:1px solid var(--glass-line,var(--line));border-radius:10px;background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9c1c6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/10px;color:var(--fg);-webkit-appearance:none;appearance:none}
 #inv-unit-sel option,#inv-unit-sel optgroup{color:#111}
+.del-draft{display:inline-flex;align-items:center;gap:8px}.del-q{font-size:13px;color:var(--bad);font-weight:600;white-space:nowrap}
 .rocket-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 @media (max-width:560px){.record{flex-wrap:wrap}.rec-btn{width:100%}}
 .st-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;padding:14px 16px 0}
@@ -3054,7 +3055,8 @@ function drawInvoiceDrawer(){
     confirmBox.replaceChildren(el('div',{class:'confirm',style:'background:var(--accent-soft);color:var(--fg)'},
       el('span',{text:'Rechnung über '+eur2(inv.total)+' an '+inv.customer+' erstellen? Sie bekommt die Nummer '+previewNumber(iss())+' und kann danach nur noch storniert werden.'}),
       el('button',{class:'btn small primary',onclick:async e=>{e.target.disabled=true;await createInvoice(inv)}},'Ja, erstellen'),
-      el('button',{class:'btn small',onclick:()=>confirmBox.replaceChildren()},'Abbrechen')))});
+      el('button',{class:'btn small',onclick:()=>confirmBox.replaceChildren()},'Abbrechen')));
+    requestAnimationFrame(()=>confirmBox.scrollIntoView({behavior:'smooth',block:'end'}))});
   const card=(title,...kids)=>el('section',{class:'ivcard'},el('h3',{text:title}),...kids);
   const custLabel=el('div',{class:'lblrow'},el('label',{for:'iv-cust',text:'Kunde'}),newCust);
   newCust.className='linkbtn';
@@ -3079,9 +3081,13 @@ function drawInvoiceDrawer(){
   const draftBtn=el('button',{class:'btn'},d.draftId?'Entwurf speichern':'Als Entwurf speichern');
   draftBtn.addEventListener('click',async()=>{draftBtn.disabled=true;const ok=await saveDraft();draftBtn.disabled=false;
     if(ok){toast('Entwurf gespeichert – noch ohne Rechnungsnummer');closeDrawer();view='rg';rgMode='inv';rgFilter='draft';render()}});
-  const delDraft=d.draftId?el('button',{class:'btn danger',onclick:()=>confirmBox.replaceChildren(el('div',{class:'confirm'},el('span',{text:'Entwurf wirklich löschen?'}),
-    el('button',{class:'btn small danger',onclick:async e=>{e.target.disabled=true;if(await deleteDraft(d.draftId)){closeDrawer();toast('Entwurf gelöscht');render()}}},'Löschen'),
-    el('button',{class:'btn small',onclick:()=>confirmBox.replaceChildren()},'Abbrechen')))},'Entwurf löschen'):null;
+  // Rückfrage direkt in der Fußleiste (unten im langen Formular wäre sie nicht zu sehen)
+  const delDraft=d.draftId?el('span',{class:'del-draft'}):null;
+  const drawDel=()=>delDraft.replaceChildren(el('button',{class:'btn danger',type:'button',onclick:()=>delDraft.replaceChildren(
+    el('span',{class:'del-q',text:'Wirklich löschen?'}),
+    el('button',{class:'btn small danger',type:'button',onclick:async e=>{e.target.disabled=true;if(await deleteDraft(d.draftId)){closeDrawer();toast('Entwurf gelöscht');render()}else e.target.disabled=false}},'Löschen'),
+    el('button',{class:'btn small',type:'button',onclick:drawDel},'Nein'))},'Entwurf löschen'));
+  if(delDraft)drawDel();
   const footer=el('footer',{},delDraft||el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),el('span',{class:'grow'}),prevBtn,draftBtn,createBtn);
   showDrawer(d.draftId?'Entwurf bearbeiten':'Neue Rechnung',body,footer,'x');
   upd();
