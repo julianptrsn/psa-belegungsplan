@@ -31,10 +31,12 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
 
     // Wer ruft auf? Nur Mitglieder mit Bearbeitungsrecht
-    const sb = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-    });
-    const { data: u } = await sb.auth.getUser();
+    // Schlüssel: alter "anon key" oder neuer "publishable key" (je nach Projekt)
+    let key = env("SUPABASE_ANON_KEY");
+    if (!key) { try { const k = JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS") || "{}"); key = k.default || Object.values(k)[0] || ""; } catch { key = ""; } }
+    const auth = req.headers.get("Authorization") ?? "";
+    const sb = createClient(env("SUPABASE_URL"), key, { global: { headers: { Authorization: auth } } });
+    const { data: u } = await sb.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
     if (!u?.user) return json({ error: "Nicht angemeldet" }, 401);
     const { data: me } = await sb.from("members").select("can_edit").eq("user_id", u.user.id).maybeSingle();
     if (!me?.can_edit) return json({ error: "Keine Berechtigung zum Versenden" }, 403);
