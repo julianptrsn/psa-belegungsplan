@@ -104,7 +104,8 @@ td.b{font-weight:600}
 .co-cnt{font-size:12px;color:var(--faint)}
 .co-pct{margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--font-num);max-width:340px}
 .co-gh{max-width:380px}
-.co-tbl tr.co-item.virt td:first-child span:first-child{color:var(--warn)}
+.co-il{white-space:nowrap}
+.co-tbl tr.co-item.virt .co-il{color:var(--warn)}
 .co-gbar{height:4px;background:var(--sunk);border-radius:2px;margin:6px 0 4px 20px;max-width:340px;overflow:hidden}
 .co-gbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
 .co-names{margin-left:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
@@ -4232,7 +4233,7 @@ function renderCosts(){
         el('td',{class:'r num b',text:eur(g.sum)}),el('td',{class:'r num',text:beds?eur2(g.sum/beds):'–'}),el('td',{colspan:'4'}));
       tb.append(tr);
       if(open)g.it.forEach(([c,v])=>tb.append(el('tr',{class:'co-item'+(c.virtual?' virt':''),tabindex:'0',onclick:()=>canWrite&&(c.virtual?openCleaning():openCostEdit(c.id))},
-        el('td',{colspan:'7'},el('span',{text:c.label||COST_CATS[c.category]}),el('span',{class:'s',text:'  '+COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
+        el('td',{colspan:'7'},el('div',{class:'co-il',text:c.label||COST_CATS[c.category]}),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
         el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'}))));
     });
   }
