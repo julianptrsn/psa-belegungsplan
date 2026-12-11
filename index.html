@@ -4182,7 +4182,7 @@ function renderCosts(){
       const other=r.c.total-cats.reduce((t,k)=>t+(r.c.by[k]||0),0);
       const be=r.p.perNight&&r.c.total?r.c.total/r.p.perNight:null;
       const tr=el('tr',{tabindex:'0',onclick:()=>openUnitCosts(r.u.id),onkeydown:e=>{if(e.key==='Enter')openUnitCosts(r.u.id)}},
-        el('td',{},el('div',{text:r.u.label}),r.c.shared?el('div',{class:'s',text:'inkl. '+eur2(r.c.shared)+' anteilige Hauskosten'}):null),
+        el('td',{},el('div',{text:r.u.label})),
         el('td',{class:'r num',text:r.u.reno?'–':String(r.u.cap)}),
         ...cats.map(k=>el('td',{class:'r num',text:fmtE(r.c.by[k])})),
         el('td',{class:'r num'},other?(()=>{
