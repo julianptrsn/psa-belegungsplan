@@ -4053,7 +4053,7 @@ const FIN_FOR_ALL=false;
 const finVisible=()=>FIN_FOR_ALL||canWrite;
 let costs=[],finSet={},finReady=false,liqProg=false,liqTax=true;
 try{liqProg=localStorage.getItem('mafl-liq-prog')==='1';liqTax=localStorage.getItem('mafl-liq-tax')!=='0'}catch(e){}
-const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',reinigung:'Reinigung',personal:'Personal',steuern:'Steuern & Abgaben',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',wasche:'Wäsche & Verbrauch',software:'Software & Gebühren',beratung:'Steuerberatung',sonstiges:'Sonstiges'};
+const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',reinigung:'Reinigung',personal:'Personal',steuern:'Steuern & Abgaben',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',wasche:'Wäsche & Verbrauch',software:'Portale & Software',beratung:'Steuerberatung',instandhaltung:'Instandhaltung & Material',finanzierung:'Darlehen (Zins & Tilgung)',bank:'Bankgebühren',sonstiges:'Sonstiges'};
 const COST_INT={monthly:'monatlich',quarterly:'vierteljährlich',yearly:'jährlich',once:'einmalig'};
 async function loadFinance(){
   const [c,f]=await Promise.all([fetchAll(()=>sb.from('costs').select('*').order('valid_from').order('id')),sb.from('finance_settings').select('*')]);
