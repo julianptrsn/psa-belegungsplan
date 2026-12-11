@@ -86,6 +86,9 @@ td.b{font-weight:600}
 .co-tbl td:first-child{min-width:190px}.co-tbl td:first-child .s{white-space:nowrap}
 .co-tbl tr.co-bld td{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 12px;cursor:default}
 .co-tbl tr.co-bld:hover{background:none}
+.co-oth{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.co-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:600 10px/1 var(--font-ui);font-style:italic;cursor:help}
+.co-info:hover,.co-info:focus{border-color:var(--accent);color:var(--accent);outline:none}
 .co-tbl tr.co-grp td{padding:9px 12px}
 .co-gh{display:flex;align-items:baseline;gap:8px}
 .co-car{display:inline-block;width:12px;color:var(--muted);font-size:11px;transition:transform .15s}
@@ -4104,12 +4107,12 @@ const bldUnits=name=>BUILDINGS.find(b=>b.name===name)?.units.map(u=>u[0])||[];
 const costWhere=c=>c.unit_id?unitName(c.unit_id):c.building?c.building+' (ganzes Haus)':'Allgemein';
 // Kosten je Wohnung im Monat ms: eigene Posten + anteilige Hauskosten
 function unitCosts(uid,ms,fn=costPerMonth){
-  const by={};let shared=0;
+  const by={},items=[];let shared=0;
   costs.forEach(c=>{let v=0,share=false;
     if(c.unit_id===uid)v=fn(c,ms);
     else if(!c.unit_id&&c.building&&bldUnits(c.building).includes(uid)){v=fn(c,ms)/bldUnits(c.building).length;share=true}
-    if(v){by[c.category]=(by[c.category]||0)+v;if(share)shared+=v}});
-  return{by,total:Object.values(by).reduce((t,v)=>t+v,0),shared};
+    if(v){by[c.category]=(by[c.category]||0)+v;if(share)shared+=v;items.push({c,v,share})}});
+  return{by,items,total:Object.values(by).reduce((t,v)=>t+v,0),shared};
 }
 // Umsatz und belegte Nächte je Wohnung in den letzten 12 vollen Monaten
 function unitPerf(uid,m0){
@@ -4157,7 +4160,14 @@ function renderCosts(){
         el('td',{},el('div',{text:r.u.label}),r.c.shared?el('div',{class:'s',text:'inkl. '+eur2(r.c.shared)+' anteilige Hauskosten'}):null),
         el('td',{class:'r num',text:r.u.reno?'–':String(r.u.cap)}),
         ...cats.map(k=>el('td',{class:'r num',text:fmtE(r.c.by[k])})),
-        el('td',{class:'r num',text:fmtE(other)}),
+        el('td',{class:'r num'},other?(()=>{
+          const its=r.c.items.filter(x=>!cats.includes(x.c.category));
+          const lines=()=>[el('div',{text:'Sonstige Kosten'}),...its.map(x=>el('div',{text:(x.c.label||COST_CATS[x.c.category])+(x.share?' (anteilig, ganzes Haus)':'')+': '+eur2(x.v)})),el('b',{text:'Summe '+eur2(other)})];
+          const ib=el('span',{class:'co-info',tabindex:'0',role:'button','aria-label':'Sonstige Kosten: '+its.map(x=>(x.c.label||COST_CATS[x.c.category])+' '+eur2(x.v)).join(', ')},'i');
+          ib.addEventListener('mouseenter',e=>showTip(e,lines()));ib.addEventListener('focus',e=>showTip(e,lines()));
+          ib.addEventListener('mouseleave',hideTip);ib.addEventListener('blur',hideTip);
+          ib.addEventListener('click',e=>{e.stopPropagation();showTip(e,lines())});
+          return el('span',{class:'co-oth'},ib,document.createTextNode(fmtE(other)))})():'–'),
         el('td',{class:'r num b',text:r.c.total?eur(r.c.total):'keine erfasst'}),
         el('td',{class:'r num',text:r.c.total&&r.u.cap?eur2(r.c.total/r.u.cap):'–'}),el('td',{class:'r num',text:r.c.total&&r.u.cap?eur2(r.c.total/r.u.cap/30.42):'–'}),
         el('td',{class:'r num',text:r.p.perMonth?eur(r.p.perMonth):'–'}),
