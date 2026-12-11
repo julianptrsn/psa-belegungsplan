@@ -97,6 +97,15 @@ td.b{font-weight:600}
 .co-sum>div{background:var(--sunk);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
 .co-sum small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .co-items li.old{opacity:.5}
+.cl-list{display:grid;gap:10px;margin:4px 0}
+.cl-bld{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cl-bn{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 12px}
+.cl-row{display:grid;grid-template-columns:1fr auto 90px;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid var(--line-soft);font-size:14px}
+.cl-in{display:flex;align-items:center;gap:6px}.cl-in input{width:74px;padding:6px 8px;border:1px solid var(--glass-line);border-radius:8px;background:rgba(255,255,255,.06);text-align:right}
+.cl-in small{color:var(--muted);font-size:12px}.cl-v{text-align:right;color:var(--muted)}
+.cl-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cl-sum>div{background:var(--sunk);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.cl-sum small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .lq-taxck{align-items:center;font-size:13px;color:var(--muted)}
 .lq-chart{margin-top:16px}
 .lq-legend{padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:14px}
@@ -780,7 +789,7 @@ body{background:
   </section>
 
   <section class="view" id="view-co" hidden>
-    <div class="filters"><h2 style="margin:0">Kosten je Wohnung</h2><span class="grow"></span><button class="btn small primary" id="btn-conew" hidden>+ Kostenposten</button></div>
+    <div class="filters"><h2 style="margin:0">Kosten je Wohnung</h2><span class="grow"></span><button class="btn small" id="btn-clean" hidden>Reinigung verteilen</button><button class="btn small primary" id="btn-conew" hidden>+ Kostenposten</button></div>
     <div id="co-body"></div>
   </section>
 
@@ -1729,6 +1738,7 @@ document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.addEventListener(
 document.querySelectorAll('#lq-seg button').forEach(b=>b.addEventListener('click',()=>{liqProg=b.dataset.p==='1';try{localStorage.setItem('mafl-liq-prog',liqProg?'1':'0')}catch(e){}renderLiquidity()}));
 $('#lq-tax').addEventListener('change',e=>{liqTax=e.target.checked;try{localStorage.setItem('mafl-liq-tax',liqTax?'1':'0')}catch(e){}renderLiquidity()});
 $('#btn-conew').addEventListener('click',()=>openCostEdit(null));
+$('#btn-clean').addEventListener('click',openCleaning);
 function setNav(open){document.body.classList.toggle('nav-open',open);$('#btn-menu').setAttribute('aria-expanded',open)}
 $('#btn-menu').addEventListener('click',()=>setNav(!document.body.classList.contains('nav-open')));
 $('#side-scrim').addEventListener('click',()=>setNav(false));
@@ -4043,7 +4053,7 @@ const FIN_FOR_ALL=false;
 const finVisible=()=>FIN_FOR_ALL||canWrite;
 let costs=[],finSet={},finReady=false,liqProg=false,liqTax=true;
 try{liqProg=localStorage.getItem('mafl-liq-prog')==='1';liqTax=localStorage.getItem('mafl-liq-tax')!=='0'}catch(e){}
-const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',reinigung:'Reinigung & Wäsche',software:'Software & Gebühren',beratung:'Steuerberatung',sonstiges:'Sonstiges'};
+const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',reinigung:'Reinigung',personal:'Personal',steuern:'Steuern & Abgaben',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',wasche:'Wäsche & Verbrauch',software:'Software & Gebühren',beratung:'Steuerberatung',sonstiges:'Sonstiges'};
 const COST_INT={monthly:'monatlich',quarterly:'vierteljährlich',yearly:'jährlich',once:'einmalig'};
 async function loadFinance(){
   const [c,f]=await Promise.all([fetchAll(()=>sb.from('costs').select('*').order('valid_from').order('id')),sb.from('finance_settings').select('*')]);
@@ -4090,7 +4100,7 @@ function unitPerf(uid,m0){
 
 function renderCosts(){
   const box=$('#co-body');
-  $('#btn-conew').hidden=!canWrite||!finReady;
+  $('#btn-conew').hidden=$('#btn-clean').hidden=!canWrite||!finReady;
   if(!finReady){box.replaceChildren(el('div',{class:'notice'},el('b',{text:'Noch ein Datenbank-Schritt nötig. '}),'Bitte die Datei 20_kosten_liquiditaet.sql einmal im Supabase SQL Editor ausführen.'));return}
   const m0=TODAY.slice(0,7)+'-01';
   const units=SU();
@@ -4109,13 +4119,13 @@ function renderCosts(){
     card('Ø Umsatz / Monat',eur(revM),'netto, letzte 12 Monate (Rechnungen)'),
     card('Ergebnis / Monat',(revM-totM>=0?'+':'−')+eur(Math.abs(revM-totM)),revM?'Marge '+Math.round((revM-totM)/revM*100)+' % vom Umsatz':'noch kein Umsatz',revM-totM>=0?'pos':'neg'));
   // Tabelle je Wohnung
-  const cats=['miete','strom','internet'];
+  const cats=['miete','strom','internet','reinigung'];
   const fmtE=v=>v?eur(v):'–';
   const thead=el('thead',{},el('tr',{},el('th',{text:'Wohnung'}),el('th',{class:'r',text:'Betten'}),...cats.map(k=>el('th',{class:'r',text:COST_CATS[k]})),el('th',{class:'r',text:'Sonstiges'}),
     el('th',{class:'r',text:'Kosten / Monat'}),el('th',{class:'r',text:'je Bett / Nacht'}),el('th',{class:'r',text:'Ø Umsatz / Monat'}),el('th',{class:'r',text:'Ergebnis / Monat'}),el('th',{class:'r',text:'Break-even',title:'So viele belegte Nächte im Monat braucht die Wohnung, um ihre Kosten zu tragen (beim bisherigen Ø Umsatz je Nacht)'})));
   const tb=el('tbody');
   BUILDINGS.filter(b=>b.units.some(u=>units.find(x=>x.id===u[0]))).forEach(b=>{
-    tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'11',text:b.name})));
+    tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'12',text:b.name})));
     rows.filter(r=>r.u.addr===b.name).forEach(r=>{
       const other=r.c.total-cats.reduce((t,k)=>t+(r.c.by[k]||0),0);
       const be=r.p.perNight&&r.c.total?r.c.total/r.p.perNight:null;
@@ -4131,7 +4141,7 @@ function renderCosts(){
         el('td',{class:'r'},be==null?el('span',{class:'s',text:'–'}):el('div',{},el('span',{class:'num',text:Math.ceil(be)+' Nächte'}),el('div',{class:'s',text:'bisher Ø '+Math.round(r.p.nightsPerMonth)+' belegt'}))));
       tb.append(tr)});
   });
-  if(general.length)tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'11',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'})),
+  if(general.length)tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'12',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'})),
     ...general.map(c=>el('tr',{tabindex:'0',onclick:()=>openCostEdit(c.id)},el('td',{colspan:'6'},el('div',{text:c.label||COST_CATS[c.category]}),el('div',{class:'s',text:COST_CATS[c.category]+' · '+COST_INT[c.interval]+(c.interval!=='monthly'?' '+eur2(c.amount):'')})),
       el('td',{class:'r num b',text:eur(costPerMonth(c,m0))}),el('td',{colspan:'4'}))));
   const tf=el('tfoot',{},el('tr',{},el('td',{text:'Summe'}),el('td',{class:'r num',text:String(units.reduce((t,u)=>t+u.cap,0))}),...cats.map(k=>el('td',{class:'r num',text:fmtE(byCat[k])})),
@@ -4143,13 +4153,14 @@ function renderCosts(){
     el('ul',{class:'co-tips'},...[
       ['rundfunk','Rundfunkbeitrag','für gewerblich vermietete Wohnungen in der Regel je Wohnung fällig'],
       ['versicherung','Versicherungen','Inhalts-, Haftpflicht- und ggf. Glasversicherung'],
-      ['reinigung','Reinigung & Wäsche','Endreinigung, Bettwäsche, Handtücher'],
+      ['reinigung','Reinigung','über „Reinigung verteilen“ nach Stunden je Wohnung'],
+      ['wasche','Wäsche & Verbrauch','Bettwäsche, Handtücher, Reinigungsmittel'],
       ['nebenkosten','Nebenkostenabrechnung','jährliche Nachzahlung als Einmalposten mit Fälligkeit eintragen'],
       ['beratung','Steuerberatung','monatlich oder jährlich'],
       ['software','Software & Gebühren','Buchungsportale, Kontoführung, Domain']].map(([k,t,d])=>{
         const has=costs.some(c=>c.category===k&&costInScope(c));
         return el('li',{class:has?'done':''},el('span',{class:'ck',text:has?'✓':'+'}),el('div',{},el('b',{text:t}),el('div',{class:'s',text:has?'erfasst':d})),
-          !has&&canWrite?el('button',{class:'btn small',onclick:()=>openCostEdit(null,{category:k,label:t})},'Eintragen'):null)})));
+          !has&&canWrite?el('button',{class:'btn small',onclick:()=>k==='reinigung'?openCleaning():openCostEdit(null,{category:k,label:t})},'Eintragen'):null)})));
   box.replaceChildren(kp,
     el('div',{class:'tbl-wrap',style:'margin-top:16px'},el('table',{class:'co-tbl'},thead,tb,tf)),
     el('p',{class:'ro-note',text:'Kosten des aktuellen Monats. Hauskosten (z. B. Müll) werden gleichmäßig auf die Wohnungen des Hauses verteilt. Ø Umsatz = Nettoumsatz aus Rechnungen der letzten 12 Monate je Wohnung. Break-even = nötige belegte Nächte pro Monat beim bisherigen Ø Umsatz je Nacht. Tippe auf eine Wohnung, um ihre Posten zu bearbeiten.'}),
@@ -4162,7 +4173,7 @@ function openUnitCosts(uid){
   const own=costs.filter(c=>c.unit_id===uid).sort((a,b)=>(a.category>b.category?1:-1));
   const bld=costs.filter(c=>!c.unit_id&&c.building===u.addr);
   const item=(c,shared)=>{const active=costPerMonth(c,m0)||costInMonth(c,m0)||c.valid_from>m0;
-    return el('li',{tabindex:'0',class:active?'':'old',onclick:()=>canWrite&&openCostEdit(c.id)},
+    return el('li',{tabindex:'0',class:active?'':'old',onclick:()=>canWrite&&(isHoursCost(c)?openCleaning():openCostEdit(c.id))},
       el('div',{class:'main'},el('div',{class:'t',text:(c.label||COST_CATS[c.category])+(shared?' (ganzes Haus, anteilig '+eur2(c.amount/bldUnits(c.building).length)+')':'')}),
         el('div',{class:'s',text:[COST_CATS[c.category],COST_INT[c.interval],'ab '+fmt(c.valid_from)+(c.valid_to?' bis '+fmt(c.valid_to):''),c.note].filter(Boolean).join(' · ')})),
       el('div',{class:'r num',text:eur2(c.amount)}))};
@@ -4226,6 +4237,77 @@ function openCostEdit(id,preset={}){
     el('div',{class:'two'},f('co-day','Fällig am (Tag im Monat)',day),f('co-note','Notiz',note)),
     el('p',{class:'ro-note',text:'Ändert sich ein Betrag (z. B. Mieterhöhung), den alten Posten mit „gültig bis“ beenden und einen neuen ab dem neuen Datum anlegen – so bleiben alte Monate richtig.'}),err),
     el('footer',{},del,el('span',{class:'grow'}),el('button',{class:'btn',onclick:()=>d.unit_id&&!id?openUnitCosts(d.unit_id):closeDrawer()},'Abbrechen'),save));
+}
+
+/* --- Reinigung nach Stunden verteilen --- */
+const isHoursCost=c=>c.category==='reinigung'&&c.hours!=null;
+function openCleaning(){
+  const owners=myOwners.filter(o=>ownerSel==='all'||ownerSel===o);
+  let owner=owners.includes('PSA Immobilien')?'PSA Immobilien':owners[0];
+  const m0=TODAY.slice(0,7)+'-01';
+  const draw=()=>{
+    const fs=finSet[owner]||{};
+    const units=UNITS.filter(u=>u.owner===owner&&allowedOwner(u.owner));
+    const cur=uid=>costs.find(c=>c.unit_id===uid&&isHoursCost(c)&&(!c.valid_to||c.valid_to>=m0)&&c.valid_from<=addMonths(m0,1));
+    const st={rate:fs.clean_rate??15,sur:fs.clean_surcharge??0,from:m0,h:Object.fromEntries(units.map(u=>[u.id,cur(u.id)?+cur(u.id).hours:'']))};
+    const own=owners.length>1?el('select',{id:'cl-owner'},...owners.map(o=>el('option',{value:o,text:o}))):null;
+    if(own){own.value=owner;own.addEventListener('change',()=>{owner=own.value;draw()})}
+    const rate=el('input',{id:'cl-rate',type:'number',step:'0.5',min:'0',value:st.rate,inputmode:'decimal'});
+    const sur=el('input',{id:'cl-sur',type:'number',step:'1',min:'0',value:st.sur,inputmode:'decimal'});
+    const from=el('select',{id:'cl-from'},...[0,1,2].map(k=>{const ms=addMonths(m0,k);return el('option',{value:ms,text:MONTHS_LONG[+ms.slice(5,7)-1]+' '+ms.slice(0,4)})}));
+    const eff=el('div',{class:'hint'});const sumEl=el('div',{class:'cl-sum'});
+    const cells={};
+    const upd=()=>{st.rate=+String(rate.value).replace(',','.')||0;st.sur=+String(sur.value).replace(',','.')||0;
+      const r=st.rate*(1+st.sur/100);eff.textContent='= '+eur2(r)+' je Stunde inkl. Nebenkosten';
+      let H=0,T=0;units.forEach(u=>{const h=+st.h[u.id]||0;H+=h;T+=h*r;cells[u.id].textContent=h?eur2(h*r):'–'});
+      const pers=costs.filter(c=>costInScope(c)&&c.category==='personal'&&!c.unit_id).reduce((t,c)=>t+costPerMonth(c,m0),0);
+      sumEl.replaceChildren(el('div',{},el('small',{text:'Stunden / Monat'}),el('b',{class:'num',text:H.toLocaleString('de-DE',{maximumFractionDigits:1})})),
+        el('div',{},el('small',{text:'Reinigungskosten / Monat'}),el('b',{class:'num',text:eur2(T)})),
+        pers?el('div',{},el('small',{text:'Personal (allgemein) erfasst'}),el('b',{class:'num',text:eur2(pers)})):null)};
+    const rows=BUILDINGS.filter(b=>b.units.some(u=>units.find(x=>x.id===u[0]))).map(b=>el('div',{class:'cl-bld'},el('div',{class:'cl-bn',text:b.name}),
+      ...b.units.filter(u=>units.find(x=>x.id===u[0])).map(([uid,label])=>{
+        const i=el('input',{type:'number',step:'0.5',min:'0',value:st.h[uid],placeholder:'0','aria-label':'Stunden '+unitName(uid),inputmode:'decimal'});
+        i.addEventListener('input',()=>{st.h[uid]=i.value;upd()});
+        cells[uid]=el('span',{class:'num cl-v'});
+        return el('label',{class:'cl-row'},el('span',{text:label==='Wohnung'?b.name:label}),el('span',{class:'cl-in'},i,el('small',{text:'Std.'})),cells[uid])})));
+    [rate,sur].forEach(x=>x.addEventListener('input',upd));
+    const err=el('div',{class:'hint bad'});
+    const save=el('button',{class:'btn primary'},'Speichern');
+    save.addEventListener('click',async()=>{
+      save.disabled=true;err.textContent='';
+      const vf=from.value,prevEnd=addDays(vf,-1),r=st.rate,sp=st.sur;
+      try{
+        const fr=await sb.from('finance_settings').upsert({owner,clean_rate:r,clean_surcharge:sp,updated_at:new Date().toISOString()}).select('owner');
+        if(fr.error)throw fr.error;
+        for(const u of units){
+          const h=+String(st.h[u.id]).replace(',','.')||0, amt=Math.round(h*r*(1+sp/100)*100)/100;
+          const c=cur(u.id);
+          if(c&&+c.hours===h&&+c.rate===r&&+(c.surcharge_pct||0)===sp)continue;
+          const row={unit_id:u.id,building:null,owner,category:'reinigung',label:'Reinigung ('+h.toLocaleString('de-DE')+' Std.)',amount:amt,interval:'monthly',due_day:c?.due_day||28,
+            valid_from:vf,valid_to:null,hours:h,rate:r,surcharge_pct:sp,note:h+' Std. × '+eur2(r)+(sp?' + '+sp+' % Nebenkosten':''),updated_at:new Date().toISOString()};
+          if(c&&c.valid_from>=vf){
+            const q=h?await sb.from('costs').update(row).eq('id',c.id).select('id'):await sb.from('costs').delete().eq('id',c.id).select('id');if(q.error)throw q.error;
+          }else{
+            if(c){const q=await sb.from('costs').update({valid_to:prevEnd,updated_at:new Date().toISOString()}).eq('id',c.id).select('id');if(q.error)throw q.error}
+            if(h){const q=await sb.from('costs').insert(row).select('id');if(q.error)throw q.error}
+          }
+        }
+      }catch(e){save.disabled=false;err.textContent='Speichern hat nicht geklappt: '+(e.message||e)+(/hours|clean_rate|column/i.test(e.message||'')?' – bitte zuerst SQL 21 ausführen.':'');return}
+      toast('Reinigung verteilt');await loadFinance();render();closeDrawer();
+    });
+    editing={id:null,cost:true};
+    showDrawer('Reinigung nach Stunden',el('div',{class:'body'},
+      own?el('div',{class:'field'},el('label',{for:'cl-owner',text:'Eigentümer'}),own):null,
+      el('div',{class:'two'},el('div',{class:'field'},el('label',{for:'cl-rate',text:'Stundenlohn (€)'}),rate),el('div',{class:'field'},el('label',{for:'cl-sur',text:'Nebenkosten (% auf Lohn)'}),sur,el('div',{class:'hint',text:'z. B. Abgaben, Material'}))),
+      eff,
+      el('div',{class:'field'},el('label',{for:'cl-from',text:'Gilt ab'}),from,el('div',{class:'hint',text:'Bisherige Werte bleiben für frühere Monate erhalten.'})),
+      el('div',{class:'cl-list'},...rows),
+      sumEl,
+      el('p',{class:'ro-note',text:'Je Wohnung die Reinigungsstunden pro Monat eintragen. Daraus entsteht je Wohnung ein Kostenposten „Reinigung“. Personal, das du hier verteilst, bitte nicht zusätzlich als allgemeine Personalkosten erfassen – sonst zählt es doppelt.'}),err),
+      el('footer',{},el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),save));
+    upd();
+  };
+  draw();
 }
 
 /* --- Liquidität --- */
