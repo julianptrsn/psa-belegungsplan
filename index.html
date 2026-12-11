@@ -97,6 +97,9 @@ td.b{font-weight:600}
 .co-pop-r.sum{font-weight:700;border-top:1px solid var(--line)}
 .co-info{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:700 10px/1 Georgia,serif;font-style:italic;cursor:help;transition:background .12s,color .12s,border-color .12s,transform .12s}
 .co-info:hover,.co-info:focus{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);transform:scale(1.12);outline:none}
+.co-tbl tr.co-gen{cursor:pointer}.co-tbl tr.co-gen:hover td{background:rgba(255,255,255,.07)}
+.co-tbl tr.co-gen .co-car{margin-right:8px}.co-tbl tr.co-gen.open .co-car{transform:rotate(90deg)}
+.co-gen-n{white-space:nowrap;text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint)}
 .co-tbl tr.co-grp td{padding:9px 12px}
 .co-gh{display:flex;align-items:baseline;gap:8px}
 .co-car{display:inline-block;width:12px;color:var(--muted);font-size:11px;transition:transform .15s}
@@ -4094,7 +4097,8 @@ const normTitle=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim();
 // Testphase: Menüs „Kosten“ und „Liquidität“ vorerst nur für Mitglieder mit Bearbeitungsrechten. Zum Freigeben auf true setzen.
 const FIN_FOR_ALL=false;
 const finVisible=()=>FIN_FOR_ALL||canWrite;
-let coOpen=new Set();
+let coOpen=new Set(),coGenOpen=false;
+try{coGenOpen=localStorage.getItem('mafl-co-gen')==='1'}catch(e){}
 let costs=[],finSet={},finReady=false,liqProg=false,liqTax=true;
 try{liqProg=localStorage.getItem('mafl-liq-prog')==='1';liqTax=localStorage.getItem('mafl-liq-tax')!=='0'}catch(e){}
 const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',reinigung:'Reinigung',personal:'Personal',steuern:'Steuern & Abgaben',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',wasche:'Wäsche & Verbrauch',software:'Portale & Software',beratung:'Steuerberatung',instandhaltung:'Instandhaltung & Material',finanzierung:'Darlehen (Zins & Tilgung)',bank:'Bankgebühren',sonstiges:'Sonstiges'};
@@ -4240,8 +4244,11 @@ function renderCosts(){
     const groups={};general.forEach(c=>{const v=c.virtual?c.amount:costNorm(c,m0);if(!v&&!costInMonth(c,m0)&&c.valid_from<=m0)return;(groups[c.category]=groups[c.category]||[]).push([c,v])});
     const rk=c=>/^Verwaltung/.test(c.label||'')?0:/^Reinigung/.test(c.label||'')?1:2;
     const gl=Object.entries(groups).map(([k,it])=>({k,it:it.sort((a,b)=>rk(a[0])-rk(b[0])||b[1]-a[1]),sum:it.reduce((t,x)=>t+x[1],0)})).sort((a,b)=>b.sum-a.sum);
-    tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'7',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'}),el('td',{class:'r',text:eur(genM)}),el('td',{class:'r',text:beds?eur2(genM/beds):''}),el('td',{colspan:'4'})));
-    gl.forEach(g=>{
+    const tg=()=>{coGenOpen=!coGenOpen;try{localStorage.setItem('mafl-co-gen',coGenOpen?'1':'0')}catch(e){}renderCosts()};
+    tb.append(el('tr',{class:'co-bld co-gen'+(coGenOpen?' open':''),tabindex:'0',role:'button','aria-expanded':String(coGenOpen),onclick:tg,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}},
+      el('td',{colspan:'7'},el('span',{class:'co-car',text:'▸'}),'Allgemeine Kosten (keiner Wohnung zugeordnet)',coGenOpen?null:el('span',{class:'co-gen-n',text:' · '+gl.length+' Kostenarten – zum Aufklappen tippen'})),
+      el('td',{class:'r',text:eur(genM)}),el('td',{class:'r',text:beds?eur2(genM/beds):''}),el('td',{colspan:'4'})));
+    if(coGenOpen)gl.forEach(g=>{
       const open=coOpen.has(g.k);
       const names=[...new Set(g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^(Verwaltung|Reinigung) · /,'')))].filter(n=>n!==COST_CATS[g.k]);
       const tr=el('tr',{class:'co-grp'+(open?' open':''),tabindex:'0','aria-expanded':String(open),onclick:()=>{open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()},onkeydown:e=>{if(e.key==='Enter'){open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()}}},
