@@ -26,9 +26,6 @@ from (values
   -- Steuern (Vorauszahlungen)
   ('steuern',      'Körperschaftsteuer-Vorauszahlung',             444.15, 'quarterly', 10, date '2026-12-01', 'Mär/Jun/Sep/Dez'),
   ('steuern',      'Gewerbesteuer-Vorauszahlung (Harrislee)',      367.00, 'quarterly', 15, date '2026-11-01', 'Feb/Mai/Aug/Nov'),
-  -- Telefon / Mobilfunk (zusätzlich zum Internet je Wohnung)
-  ('internet',     'Telekom Festnetz',                              62.89, 'monthly',    5, date '2026-12-01', 'Vertragskonto 5628536549'),
-  ('internet',     'o2 Business',                                   35.11, 'monthly',    9, date '2026-12-01', null),
   -- Versicherungen und Beiträge
   ('versicherung', 'Haftpflicht Provinzial',                       280.35, 'yearly',     2, date '2027-01-01', 'H903933955'),
   ('versicherung', 'Haftpflicht Provinzial (Nachtrag)',             53.59, 'yearly',     5, date '2027-10-01', 'Oktober 2026 zusätzlich abgebucht'),
