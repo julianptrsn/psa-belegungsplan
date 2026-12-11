@@ -86,9 +86,17 @@ td.b{font-weight:600}
 .co-tbl td:first-child{min-width:190px}.co-tbl td:first-child .s{white-space:nowrap}
 .co-tbl tr.co-bld td{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 12px;cursor:default}
 .co-tbl tr.co-bld:hover{background:none}
-.co-oth{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
-.co-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:600 10px/1 var(--font-ui);font-style:italic;cursor:help}
-.co-info:hover,.co-info:focus{border-color:var(--accent);color:var(--accent);outline:none}
+.co-oth{display:inline-flex;align-items:center;gap:7px;justify-content:flex-end}
+.co-pop{position:fixed;z-index:45;min-width:230px;max-width:320px;background:var(--solid);border:1px solid var(--glass-line);border-radius:10px;padding:10px 12px;box-shadow:0 12px 30px rgb(0 0 0/.35);font-size:13px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;pointer-events:none}
+.co-pop.in{opacity:1;transform:none}
+.co-pop::after{content:'';position:absolute;left:calc(var(--ax) - 6px);width:10px;height:10px;background:var(--solid);border:1px solid var(--glass-line);transform:rotate(45deg)}
+.co-pop.below::after{top:-6px;border-right:0;border-bottom:0}.co-pop.above::after{bottom:-6px;border-left:0;border-top:0}
+.co-pop-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.co-pop-r{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line-soft)}
+.co-pop-r small{display:block;font-size:11.5px;color:var(--muted)}
+.co-pop-r.sum{font-weight:700;border-top:1px solid var(--line)}
+.co-info{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:700 10px/1 Georgia,serif;font-style:italic;cursor:help;transition:background .12s,color .12s,border-color .12s,transform .12s}
+.co-info:hover,.co-info:focus{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);transform:scale(1.12);outline:none}
 .co-tbl tr.co-grp td{padding:9px 12px}
 .co-gh{display:flex;align-items:baseline;gap:8px}
 .co-car{display:inline-block;width:12px;color:var(--muted);font-size:11px;transition:transform .15s}
@@ -4125,6 +4133,23 @@ function unitPerf(uid,m0){
   return{rev,months,perMonth:rev/months,nights,perNight:nights?rev/nights:0,nightsPerMonth:nights/months};
 }
 
+// Kleines Popup an einem Element (fest positioniert, damit es nicht von der Tabelle abgeschnitten wird)
+function coPop(anchor,title,rows,sum){
+  coPopHide();
+  const pop=el('div',{class:'co-pop',id:'co-pop',role:'tooltip'},el('div',{class:'co-pop-h',text:title}),
+    ...rows.map(([t,s2,v])=>el('div',{class:'co-pop-r'},el('div',{},el('div',{text:t}),s2?el('small',{text:s2}):null),el('b',{class:'num',text:eur2(v)}))),
+    rows.length>1?el('div',{class:'co-pop-r sum'},el('div',{text:'Summe'}),el('b',{class:'num',text:eur2(sum)})):null);
+  document.body.append(pop);
+  const a=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  const below=a.bottom+h+12<innerHeight;
+  pop.style.left=Math.max(8,Math.min(innerWidth-w-8,a.left+a.width/2-w+18))+'px';
+  pop.style.top=(below?a.bottom+8:a.top-h-8)+'px';
+  pop.classList.add(below?'below':'above');
+  pop.style.setProperty('--ax',(a.left+a.width/2-parseFloat(pop.style.left))+'px');
+  requestAnimationFrame(()=>pop.classList.add('in'));
+}
+function coPopHide(){document.getElementById('co-pop')?.remove()}
+addEventListener('scroll',coPopHide,true);
 function renderCosts(){
   const box=$('#co-body');
   $('#btn-conew').hidden=$('#btn-clean').hidden=!canWrite||!finReady;
@@ -4161,13 +4186,12 @@ function renderCosts(){
         el('td',{class:'r num',text:r.u.reno?'–':String(r.u.cap)}),
         ...cats.map(k=>el('td',{class:'r num',text:fmtE(r.c.by[k])})),
         el('td',{class:'r num'},other?(()=>{
-          const its=r.c.items.filter(x=>!cats.includes(x.c.category));
-          const lines=()=>[el('div',{text:'Sonstige Kosten'}),...its.map(x=>el('div',{text:(x.c.label||COST_CATS[x.c.category])+(x.share?' (anteilig, ganzes Haus)':'')+': '+eur2(x.v)})),el('b',{text:'Summe '+eur2(other)})];
+          const its=r.c.items.filter(x=>!cats.includes(x.c.category)).sort((a,b)=>b.v-a.v);
           const ib=el('span',{class:'co-info',tabindex:'0',role:'button','aria-label':'Sonstige Kosten: '+its.map(x=>(x.c.label||COST_CATS[x.c.category])+' '+eur2(x.v)).join(', ')},'i');
-          ib.addEventListener('mouseenter',e=>showTip(e,lines()));ib.addEventListener('focus',e=>showTip(e,lines()));
-          ib.addEventListener('mouseleave',hideTip);ib.addEventListener('blur',hideTip);
-          ib.addEventListener('click',e=>{e.stopPropagation();showTip(e,lines())});
-          return el('span',{class:'co-oth'},ib,document.createTextNode(fmtE(other)))})():'–'),
+          const show=()=>coPop(ib,'Sonstige Kosten · '+r.u.label,its.map(x=>[(x.c.label||COST_CATS[x.c.category]),x.share?'anteilig, '+x.c.building:COST_CATS[x.c.category]+(x.c.interval!=='monthly'?' · '+COST_INT[x.c.interval]:''),x.v]),other);
+          ib.addEventListener('mouseenter',show);ib.addEventListener('focus',show);ib.addEventListener('mouseleave',coPopHide);ib.addEventListener('blur',coPopHide);
+          ib.addEventListener('click',e=>{e.stopPropagation();show()});
+          return el('span',{class:'co-oth'},document.createTextNode(fmtE(other)),ib)})():'–'),
         el('td',{class:'r num b',text:r.c.total?eur(r.c.total):'keine erfasst'}),
         el('td',{class:'r num',text:r.c.total&&r.u.cap?eur2(r.c.total/r.u.cap):'–'}),el('td',{class:'r num',text:r.c.total&&r.u.cap?eur2(r.c.total/r.u.cap/30.42):'–'}),
         el('td',{class:'r num',text:r.p.perMonth?eur(r.p.perMonth):'–'}),
