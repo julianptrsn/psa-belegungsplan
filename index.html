@@ -140,6 +140,25 @@ td.b{font-weight:600}
 .co-sum>div{background:var(--sunk);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
 .co-sum small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .co-items li.old{opacity:.5}
+.lg-lock{max-width:380px;margin:30px auto;display:grid;gap:12px;padding:24px;border:1px solid var(--glass-line);border-radius:18px;background:var(--surface);text-align:left}
+.lg-lock h3{margin:0;font-size:18px}.lg-ico{font-size:30px}
+.lg-sec{margin-top:18px}.lg-cat{margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.lg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.lg-card{display:grid;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--glass-line);background:var(--surface)}
+.lg-top{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center}
+.lg-fav{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:17px}
+.lg-t{display:grid;min-width:0}.lg-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-url{font-size:13px;color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-mini{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:6px 8px;border-radius:8px}.lg-mini:hover,.lg-mini:focus-visible{background:var(--sunk);color:var(--fg)}
+.lg-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--sunk);border-radius:10px;padding:8px 8px 8px 12px}
+.lg-k{display:grid;min-width:0}.lg-k small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.lg-v{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.lg-pw{overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+.lg-copy{min-height:38px;min-width:92px}
+.lg-note{font-size:13px;color:var(--muted);white-space:pre-wrap}
+.lg-open{justify-content:center;min-height:42px;text-decoration:none}
+.lg-pwrow{display:flex;gap:6px}.lg-pwrow input{flex:1;min-width:0}
+@media (max-width:600px){.lg-list{grid-template-columns:1fr}}
 .cl-list{display:grid;gap:10px;margin:4px 0}
 .cl-bld{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .cl-bn{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 12px}
@@ -683,6 +702,7 @@ body{background:
     <button class="nav-item" role="tab" id="tab-ab" data-view="ab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span>Abnahmen</span></button>
     <button class="nav-item" role="tab" id="tab-co" data-view="co" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9.5 13.2c.5-.9 1.4-1.4 2.5-1.4 1.6 0 2.8 1.3 2.8 3s-1.2 3-2.8 3c-1.1 0-2-.5-2.5-1.4M8.5 14.6h4M8.5 16.1h4"/></svg><span>Kosten</span></button>
     <button class="nav-item" role="tab" id="tab-lq" data-view="lq" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 17V12M10 17V8M15 17v-5M20 17V5"/><path d="m4 9 5-4 5 4 6-5"/></svg><span>Liquidität</span></button>
+    <button class="nav-item" role="tab" id="tab-lg" data-view="lg" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg><span>Logins</span></button>
   </nav>
   <div class="side-lbl" id="side-act-lbl" hidden>Aktionen</div>
   <div class="side-act">
@@ -835,6 +855,12 @@ body{background:
   <section class="view" id="view-co" hidden>
     <div class="filters"><h2 style="margin:0">Kosten je Wohnung</h2><span class="grow"></span><button class="btn small" id="btn-clean" hidden>Reinigung verteilen</button><button class="btn small primary" id="btn-conew" hidden>+ Kostenposten</button></div>
     <div id="co-body"></div>
+  </section>
+
+  <section class="view" id="view-lg" hidden>
+    <div class="filters"><input class="search" id="lg-search" type="search" placeholder="Logins suchen …" aria-label="Logins durchsuchen" autocomplete="off" hidden><span class="grow"></span>
+      <button class="btn small" id="btn-lglock" hidden>Sperren</button><button class="btn small primary" id="btn-lgnew" hidden>+ Login</button></div>
+    <div id="lg-body"></div>
   </section>
 
   <section class="view" id="view-lq" hidden>
@@ -1033,7 +1059,7 @@ let sb=null, myId=null, memberNames={}, isMember=false, channel=null;
 const downloads=true; // CSV-Download ist auf der eigenen Seite immer möglich
 const db=true;
 let view='ov', tlMonth=TODAY.slice(0,7), lsFilter='active', lsQuery='';
-try{const v=localStorage.getItem('mafl-view');if(['ov','tl','ls','rg','ab','co','lq'].includes(v))view=v}catch(e){}
+try{const v=localStorage.getItem('mafl-view');if(['ov','tl','ls','rg','ab','co','lq','lg'].includes(v))view=v}catch(e){}
 
 const $=s=>document.querySelector(s);
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}kids.flat().forEach(c=>c!=null&&e.append(c));return e};
@@ -1043,11 +1069,12 @@ const unitName=id=>{const u=UNIT[id];return u?(u.label==='Wohnung'?u.addr:u.addr
 /* ===== Rendering ===== */
 function render(){
   document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
-  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen',co:'Kosten',lq:'Liquidität'}[view];
+  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen',co:'Kosten',lq:'Liquidität',lg:'Logins'}[view];
   $('#btn-new-m').hidden=!canWrite;$('#side-act-lbl').hidden=!canWrite;
   $('#tab-ab').hidden=!abVisible();if(view==='ab'&&!abVisible())view='ov';
   $('#tab-co').hidden=$('#tab-lq').hidden=!finVisible();if((view==='co'||view==='lq')&&!finVisible())view='ov';
-  ['ov','tl','ls','rg','ab','co','lq'].forEach(v=>$('#view-'+v).hidden=v!==view);
+  $('#tab-lg').hidden=!canWrite;if(view==='lg'&&!canWrite)view='ov';
+  ['ov','tl','ls','rg','ab','co','lq','lg'].forEach(v=>$('#view-'+v).hidden=v!==view);
   $('#btn-new').hidden=!canWrite;
   $('#btn-inv').hidden=!canWrite;
   $('#btn-dep').hidden=!canWrite;
@@ -1061,6 +1088,8 @@ function render(){
   if(view==='ab')renderInspections();
   if(view==='co')renderCosts();
   if(view==='lq')renderLiquidity();
+  $('#kpis').hidden=view==='lg';
+  if(view==='lg')renderLogins();
   $('#companies').replaceChildren(...[...new Set(bookings.map(b=>b.company).filter(Boolean))].sort().map(c=>el('option',{value:c})));
 }
 
@@ -1786,6 +1815,10 @@ document.querySelectorAll('#lq-seg button').forEach(b=>b.addEventListener('click
 $('#lq-tax').addEventListener('change',e=>{liqTax=e.target.checked;try{localStorage.setItem('mafl-liq-tax',liqTax?'1':'0')}catch(e){}renderLiquidity()});
 $('#btn-conew').addEventListener('click',()=>openCostEdit(null));
 $('#btn-clean').addEventListener('click',openCleaning);
+$('#btn-lgnew').addEventListener('click',()=>openLoginEdit(null));
+$('#btn-lglock').addEventListener('click',()=>vLock(false));
+$('#lg-search').addEventListener('input',e=>{vQuery=e.target.value;vTouch();renderLogins()});
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{if(vKey)vTouch()},{passive:true}));
 function setNav(open){document.body.classList.toggle('nav-open',open);$('#btn-menu').setAttribute('aria-expanded',open)}
 $('#btn-menu').addEventListener('click',()=>setNav(!document.body.classList.contains('nav-open')));
 $('#side-scrim').addEventListener('click',()=>setNav(false));
@@ -4373,6 +4406,120 @@ function openCostEdit(id,preset={}){
     el('footer',{},del,el('span',{class:'grow'}),el('button',{class:'btn',onclick:()=>d.unit_id&&!id?openUnitCosts(d.unit_id):closeDrawer()},'Abbrechen'),save));
 }
 
+/* ===== Logins (verschlüsselter Tresor) ===== */
+// Ver- und Entschlüsselung nur im Browser: AES-GCM 256, Schlüssel aus dem Tresor-Passwort per PBKDF2-SHA256.
+let vault=null,vaultReady=false,vKey=null,vLogins=[],vPlain={},vQuery='',vLockT=null;
+const VAULT_IDLE=15*60*1000;
+const b64e=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function vDerive(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(salt),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function vEnc(obj,key=vKey){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));return b64e(iv)+'.'+b64e(ct)}
+async function vDec(blob,key=vKey){const [iv,ct]=blob.split('.');
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},key,b64d(ct))))}
+function vTouch(){clearTimeout(vLockT);if(vKey)vLockT=setTimeout(()=>vLock(true),VAULT_IDLE)}
+function vLock(auto){vKey=null;vPlain={};clearTimeout(vLockT);if(view==='lg')renderLogins();if(auto)toast('Tresor automatisch gesperrt')}
+async function loadLogins(){
+  const [v,l]=await Promise.all([sb.from('vault').select('*').maybeSingle(),sb.from('logins').select('*').order('title')]);
+  vaultReady=!v.error&&!l.error;vault=v.data||null;vLogins=l.error?[]:l.data;
+  if(vKey){const np={};for(const x of vLogins){try{np[x.id]=vPlain[x.id]&&vPlain[x.id]._u===x.updated_at?vPlain[x.id]:{...(await vDec(x.secret)),_u:x.updated_at}}catch(e){np[x.id]={err:true}}}vPlain=np}
+}
+async function vCopy(text,what){
+  vTouch();
+  try{await navigator.clipboard.writeText(text||'');toast(what+' kopiert')}
+  catch(e){const t=el('textarea',{style:'position:fixed;opacity:0'});t.value=text||'';document.body.append(t);t.select();try{document.execCommand('copy');toast(what+' kopiert')}catch(_){toast('Kopieren nicht möglich')}t.remove()}
+}
+const vHost=u=>{try{return new URL(/^https?:\/\//.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return u||''}};
+const vHref=u=>!u?'':/^https?:\/\//i.test(u)?u:'https://'+u;
+function genPass(n=18){const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!$%&*?+-_';const r=crypto.getRandomValues(new Uint32Array(n));return [...r].map(x=>cs[x%cs.length]).join('')}
+
+function renderLogins(){
+  const box=$('#lg-body');$('#btn-lgnew').hidden=!vKey;$('#btn-lglock').hidden=!vKey;$('#lg-search').hidden=!vKey;
+  if(!vaultReady){box.replaceChildren(el('div',{class:'notice'},el('b',{text:'Noch ein Datenbank-Schritt nötig. '}),'Bitte die Datei 32_login_tresor.sql einmal im Supabase SQL Editor ausführen.'));return}
+  if(!vault){ // Tresor einrichten
+    const p1=el('input',{type:'password',id:'lg-p1',autocomplete:'new-password',placeholder:'mindestens 10 Zeichen'}),p2=el('input',{type:'password',id:'lg-p2',autocomplete:'new-password'});
+    const msg=el('div',{class:'hint bad'}),btn=el('button',{class:'btn primary'},'Tresor einrichten');
+    btn.addEventListener('click',async()=>{msg.textContent='';
+      if(p1.value.length<10){msg.textContent='Bitte mindestens 10 Zeichen.';return}if(p1.value!==p2.value){msg.textContent='Die beiden Eingaben stimmen nicht überein.';return}
+      btn.disabled=true;const salt=b64e(crypto.getRandomValues(new Uint8Array(16))),iter=310000;
+      const key=await vDerive(p1.value,salt,iter);const check=await vEnc({ok:'mafl-vault'},key);
+      const r=await sb.from('vault').insert({id:1,salt,iterations:iter,check_blob:check}).select('*');
+      if(r.error){btn.disabled=false;msg.textContent='Das hat nicht geklappt: '+r.error.message;return}
+      vault=r.data[0];vKey=key;vTouch();toast('Tresor eingerichtet');renderLogins()});
+    box.replaceChildren(el('div',{class:'lg-lock'},el('div',{class:'lg-ico',text:'🔐'}),el('h3',{text:'Login-Tresor einrichten'}),
+      el('p',{class:'ro-note',text:'Lege ein Tresor-Passwort fest. Damit werden alle Benutzernamen, Passwörter und Notizen schon auf deinem Gerät verschlüsselt – in der Datenbank liegt nur unlesbarer Text. Das Tresor-Passwort wird nirgends gespeichert: Wer es vergisst, kann die Logins nicht mehr öffnen. Gib es deinen Kollegen persönlich, nicht per Mail.'}),
+      el('div',{class:'field'},el('label',{for:'lg-p1',text:'Tresor-Passwort'}),p1),el('div',{class:'field'},el('label',{for:'lg-p2',text:'Wiederholen'}),p2),msg,btn));
+    return;
+  }
+  if(!vKey){ // gesperrt
+    const p=el('input',{type:'password',id:'lg-pw',autocomplete:'current-password',placeholder:'Tresor-Passwort'});
+    const msg=el('div',{class:'hint bad'}),btn=el('button',{class:'btn primary',type:'submit'},'Entsperren');
+    const f=el('form',{class:'lg-lock'},el('div',{class:'lg-ico',text:'🔒'}),el('h3',{text:'Tresor gesperrt'}),el('div',{class:'field'},el('label',{for:'lg-pw',text:'Tresor-Passwort'}),p),msg,btn);
+    f.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;msg.textContent='';
+      try{const key=await vDerive(p.value,vault.salt,vault.iterations);const c=await vDec(vault.check_blob,key);if(c.ok!=='mafl-vault')throw 0;
+        vKey=key;vTouch();await loadLogins();renderLogins()}catch(_){msg.textContent='Das Tresor-Passwort stimmt nicht.';btn.disabled=false;p.select()}});
+    box.replaceChildren(f);setTimeout(()=>p.focus(),50);return;
+  }
+  // entsperrt: Liste
+  const q=vQuery.trim().toLowerCase();
+  const list=vLogins.filter(x=>!q||[x.title,x.url,x.category,vPlain[x.id]?.user].some(v=>String(v||'').toLowerCase().includes(q)));
+  const cats=[...new Set(list.map(x=>x.category||'Allgemein'))].sort((a,b)=>a==='Allgemein'?1:b==='Allgemein'?-1:a.localeCompare(b,'de'));
+  if(!vLogins.length){box.replaceChildren(el('div',{class:'empty'},el('b',{text:'Noch keine Logins gespeichert.'}),el('div',{text:'Tippe oben auf „+ Login“, um den ersten Zugang anzulegen.'})));return}
+  box.replaceChildren(...cats.map(c=>el('section',{class:'lg-sec'},el('h3',{class:'lg-cat',text:c}),el('div',{class:'lg-list'},...list.filter(x=>(x.category||'Allgemein')===c).map(x=>{
+    const pl=vPlain[x.id]||{};let shown=false;
+    const pwEl=el('span',{class:'num lg-pw',text:pl.pass?'•'.repeat(Math.min(12,pl.pass.length)):'–'});
+    const eye=el('button',{class:'lg-mini','aria-label':'Passwort anzeigen',title:'Passwort anzeigen',onclick:()=>{shown=!shown;vTouch();pwEl.textContent=shown?pl.pass:'•'.repeat(Math.min(12,(pl.pass||'').length));eye.textContent=shown?'Verbergen':'Zeigen'}},'Zeigen');
+    return el('article',{class:'lg-card'},
+      el('div',{class:'lg-top'},el('div',{class:'lg-fav',text:(x.title||'?').trim().charAt(0).toUpperCase()}),
+        el('div',{class:'lg-t'},el('b',{text:x.title}),x.url?el('a',{href:vHref(x.url),target:'_blank',rel:'noopener noreferrer',class:'lg-url',text:vHost(x.url),onclick:vTouch}):null),
+        el('button',{class:'lg-mini','aria-label':'Bearbeiten',onclick:()=>openLoginEdit(x.id)},'Bearbeiten')),
+      pl.err?el('div',{class:'hint bad',text:'Konnte nicht entschlüsselt werden.'}):null,
+      el('div',{class:'lg-row'},el('div',{class:'lg-k'},el('small',{text:'Benutzer'}),el('span',{class:'lg-v',text:pl.user||'–'})),
+        el('button',{class:'btn small lg-copy',disabled:!pl.user,onclick:()=>vCopy(pl.user,'Benutzername')},'Kopieren')),
+      el('div',{class:'lg-row'},el('div',{class:'lg-k'},el('small',{text:'Passwort'}),el('span',{class:'lg-v'},pwEl,pl.pass?eye:null)),
+        el('button',{class:'btn small primary lg-copy',disabled:!pl.pass,onclick:()=>vCopy(pl.pass,'Passwort')},'Kopieren')),
+      pl.note?el('div',{class:'lg-note',text:pl.note}):null,
+      x.url?el('a',{class:'btn lg-open',href:vHref(x.url),target:'_blank',rel:'noopener noreferrer',onclick:vTouch},'Seite öffnen ↗'):null);
+  })))));
+}
+function openLoginEdit(id){
+  vTouch();
+  const x=id?vLogins.find(l=>l.id===id):null,pl=id?(vPlain[id]||{}):{};
+  const f=(fid,lbl,inp,hint)=>el('div',{class:'field'},el('label',{for:fid,text:lbl}),inp,hint?el('div',{class:'hint',text:hint}):null);
+  const title=el('input',{id:'lg-title',value:x?.title||'',placeholder:'z. B. Nospa Online-Banking'});
+  const url=el('input',{id:'lg-url',value:x?.url||'',placeholder:'z. B. nospa.de',inputmode:'url',autocapitalize:'off'});
+  const cats=[...new Set(vLogins.map(l=>l.category).filter(Boolean))];
+  const cat=el('input',{id:'lg-cat',value:x?.category||'',placeholder:'z. B. Bank, Portale, Versorger',list:'lg-cats'});
+  const dl=el('datalist',{id:'lg-cats'},...cats.map(c=>el('option',{value:c})));
+  const user=el('input',{id:'lg-user',value:pl.user||'',autocomplete:'off',autocapitalize:'off',spellcheck:'false'});
+  const pass=el('input',{id:'lg-pass',type:'password',value:pl.pass||'',autocomplete:'new-password'});
+  const show=el('button',{class:'btn small',type:'button',onclick:()=>{pass.type=pass.type==='password'?'text':'password';show.textContent=pass.type==='password'?'Zeigen':'Verbergen'}},'Zeigen');
+  const gen=el('button',{class:'btn small',type:'button',onclick:()=>{pass.value=genPass();pass.type='text';show.textContent='Verbergen'}},'Erzeugen');
+  const note=el('textarea',{id:'lg-note',rows:'3',placeholder:'optional, z. B. Kundennummer, Sicherheitsfrage'});note.value=pl.note||'';
+  const err=el('div',{class:'hint bad'});
+  const save=el('button',{class:'btn primary'},'Speichern');
+  save.addEventListener('click',async()=>{
+    if(!title.value.trim()){err.textContent='Bitte einen Namen eintragen.';return}
+    if(!vKey){err.textContent='Tresor ist gesperrt.';return}
+    save.disabled=true;
+    const row={title:title.value.trim(),url:url.value.trim()||null,category:cat.value.trim()||null,secret:await vEnc({user:user.value,pass:pass.value,note:note.value.trim()}),updated_at:new Date().toISOString()};
+    const r=x?await sb.from('logins').update(row).eq('id',x.id).select('id'):await sb.from('logins').insert(row).select('id');
+    if(r.error||!r.data?.length){save.disabled=false;err.textContent='Speichern hat nicht geklappt: '+(r.error?.message||'keine Berechtigung');return}
+    toast('Login gespeichert');await loadLogins();closeDrawer();renderLogins();
+  });
+  const del=x?el('button',{class:'btn',onclick:async()=>{if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Wirklich löschen?';return}
+    const r=await sb.from('logins').delete().eq('id',x.id).select('id');if(r.error||!r.data?.length){toast('Löschen hat nicht geklappt');return}
+    toast('Login gelöscht');await loadLogins();closeDrawer();renderLogins()}},'Löschen'):null;
+  editing={id:null,cost:true};
+  showDrawer(x?'Login bearbeiten':'Neuer Login',el('div',{class:'body'},f('lg-title','Name',title),f('lg-url','Adresse (Link)',url),f('lg-cat','Kategorie',cat),dl,
+    f('lg-user','Benutzername / E-Mail',user),el('div',{class:'field'},el('label',{for:'lg-pass',text:'Passwort'}),el('div',{class:'lg-pwrow'},pass,show,gen)),
+    f('lg-note','Notiz',note),el('p',{class:'ro-note',text:'Benutzername, Passwort und Notiz werden vor dem Speichern verschlüsselt. Name, Link und Kategorie bleiben lesbar, damit du suchen kannst.'}),err),
+    el('footer',{},del,el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),save));
+}
+
 /* --- Reinigung nach Stunden verteilen --- */
 const isHoursCost=c=>c.category==='reinigung'&&c.hours!=null;
 function openCleaning(){
@@ -4867,7 +5014,7 @@ async function loadBookings(){
   {const pr=await fetchAll(()=>sb.from('invoices').select('id,positions').order('id'));posReady=!pr.error;
    if(!pr.error){const m=Object.fromEntries(pr.data.map(r=>[r.id,r.positions]));invoices.forEach(i=>i.positions=m[i.id]||null)}}
   bookings=data.map(fromRow);
-  await Promise.all([loadBilling(),loadInspections(),loadFinance()]);
+  await Promise.all([loadBilling(),loadInspections(),loadFinance(),canWrite?loadLogins():null]);
   loaded=true;render();
   setTimeout(maybeShowProjectPopup,600);
   if(editing&&editing.id&&!bookings.find(b=>b.id===editing.id)){closeDrawer();toast('Diese Buchung wurde gelöscht.')}
@@ -4926,6 +5073,7 @@ async function startApp(session){
     .on('postgres_changes',{event:'*',schema:'public',table:'inspections'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'inspection_items'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'costs'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'logins'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'finance_settings'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'mail_log'},p=>{if(mailLogHook)mailLogHook((p.new||p.old)?.invoice_id)})
     .subscribe();
