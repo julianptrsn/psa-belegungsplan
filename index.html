@@ -157,7 +157,10 @@ td.b{font-weight:600}
 .lg-copy{min-height:38px;min-width:92px}
 .lg-note{font-size:13px;color:var(--muted);white-space:pre-wrap}
 .lg-open{justify-content:center;min-height:42px;text-decoration:none}
-.lg-pwrow{display:flex;gap:6px}.lg-pwrow input{flex:1;min-width:0}
+.lg-pwrow{display:flex;gap:6px}
+.lg-facts{gap:8px}.lg-facts .lg-v{font-family:var(--font-num);white-space:normal}
+#lg-body .lg-lock{margin-top:22px}
+.lg-h{margin:26px 0 0;font-size:17px;display:flex;align-items:center;gap:8px}.lg-pwrow input{flex:1;min-width:0}
 @media (max-width:600px){.lg-list{grid-template-columns:1fr}}
 .cl-list{display:grid;gap:10px;margin:4px 0}
 .cl-bld{border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -702,7 +705,7 @@ body{background:
     <button class="nav-item" role="tab" id="tab-ab" data-view="ab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span>Abnahmen</span></button>
     <button class="nav-item" role="tab" id="tab-co" data-view="co" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9.5 13.2c.5-.9 1.4-1.4 2.5-1.4 1.6 0 2.8 1.3 2.8 3s-1.2 3-2.8 3c-1.1 0-2-.5-2.5-1.4M8.5 14.6h4M8.5 16.1h4"/></svg><span>Kosten</span></button>
     <button class="nav-item" role="tab" id="tab-lq" data-view="lq" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 17V12M10 17V8M15 17v-5M20 17V5"/><path d="m4 9 5-4 5 4 6-5"/></svg><span>Liquidität</span></button>
-    <button class="nav-item" role="tab" id="tab-lg" data-view="lg" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg><span>Logins</span></button>
+    <button class="nav-item" role="tab" id="tab-lg" data-view="lg" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg><span>Daten &amp; Logins</span></button>
   </nav>
   <div class="side-lbl" id="side-act-lbl" hidden>Aktionen</div>
   <div class="side-act">
@@ -860,6 +863,8 @@ body{background:
   <section class="view" id="view-lg" hidden>
     <div class="filters"><input class="search" id="lg-search" type="search" placeholder="Logins suchen …" aria-label="Logins durchsuchen" autocomplete="off" hidden><span class="grow"></span>
       <button class="btn small" id="btn-lglock" hidden>Sperren</button><button class="btn small primary" id="btn-lgnew" hidden>+ Login</button></div>
+    <div id="lg-facts"></div>
+    <h2 class="lg-h">🔐 Logins</h2>
     <div id="lg-body"></div>
   </section>
 
@@ -1069,7 +1074,7 @@ const unitName=id=>{const u=UNIT[id];return u?(u.label==='Wohnung'?u.addr:u.addr
 /* ===== Rendering ===== */
 function render(){
   document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
-  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen',co:'Kosten',lq:'Liquidität',lg:'Logins'}[view];
+  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen',co:'Kosten',lq:'Liquidität',lg:'Daten & Logins'}[view];
   $('#btn-new-m').hidden=!canWrite;$('#side-act-lbl').hidden=!canWrite;
   $('#tab-ab').hidden=!abVisible();if(view==='ab'&&!abVisible())view='ov';
   $('#tab-co').hidden=$('#tab-lq').hidden=!finVisible();if((view==='co'||view==='lq')&&!finVisible())view='ov';
@@ -4436,7 +4441,23 @@ const vHost=u=>{try{return new URL(/^https?:\/\//.test(u)?u:'https://'+u).hostna
 const vHref=u=>!u?'':/^https?:\/\//i.test(u)?u:'https://'+u;
 function genPass(n=18){const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!$%&*?+-_';const r=crypto.getRandomValues(new Uint32Array(n));return [...r].map(x=>cs[x%cs.length]).join('')}
 
+// Firmendaten (nicht geheim, immer sichtbar) – aus den Absender-Einstellungen, damit Rechnungen und Übersicht übereinstimmen
+const FACTS_FALLBACK={'PSA Immobilien':{register_no:'HRB 15864 FL',tax_number:'15/290/37365',vat_id:'DE408602426'}};
+function renderFacts(){
+  const box=$('#lg-facts');if(!box)return;
+  const owners=['PSA Immobilien'];
+  box.replaceChildren(...owners.map(o=>{const is={...(FACTS_FALLBACK[o]||{}),...Object.fromEntries(Object.entries(issuers[o]||{}).filter(([,v])=>v))};
+    const addr=[is.street,[is.zip,is.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const rows=[['Handelsregister',[is.register_no,is.register_court].filter(Boolean).join(' · '),is.register_no],['Steuernummer',is.tax_number],['Umsatzsteuer-ID',is.vat_id],
+      ['Anschrift',addr],['IBAN',is.iban?is.iban.replace(/(.{4})/g,'$1 ').trim():'',is.iban],['BIC',is.bic],['Bank',is.bank]].filter(r=>r[1]);
+    if(!rows.length)return null;
+    return el('section',{class:'lg-sec'},el('h3',{class:'lg-cat',text:'Firmendaten · '+(is.name||o)}),
+      el('div',{class:'lg-card lg-facts'},...rows.map(([k,v,copy])=>el('div',{class:'lg-row'},el('div',{class:'lg-k'},el('small',{text:k}),el('span',{class:'lg-v num',text:v})),
+        el('button',{class:'btn small lg-copy',onclick:()=>vCopy(copy||v,k)},'Kopieren')))));
+  }).filter(Boolean));
+}
 function renderLogins(){
+  renderFacts();
   const box=$('#lg-body');$('#btn-lgnew').hidden=!vKey;$('#btn-lglock').hidden=!vKey;$('#lg-search').hidden=!vKey;
   if(!vaultReady){box.replaceChildren(el('div',{class:'notice'},el('b',{text:'Noch ein Datenbank-Schritt nötig. '}),'Bitte die Datei 32_login_tresor.sql einmal im Supabase SQL Editor ausführen.'));return}
   if(!vault){ // Tresor einrichten
