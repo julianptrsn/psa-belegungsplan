@@ -804,7 +804,7 @@ body{background:
 const BUILDINGS=[
  {name:'Alt Frösleer Weg 18 A',units:[['afw-og','Obergeschoss',6],['afw-eg','Erdgeschoss',7],['afw-ug','Untergeschoss',4]]},
  {name:'Hainstraße 2',units:[['hain-2r','2. OG rechts',4],['hain-2l','2. OG links',4]]},
- {name:'Harrisleer Straße 88',units:[['h88-1','1. OG',8],['h88-dg','Dachgeschoss',6]]},
+ {name:'Harrisleer Straße 88',units:[['h88-1','1. OG',8],['h88-dg','2. OG',6]]},
  {name:'Harrisleer Straße 90',units:[['h90-1','1. OG',4],['h90-2','2. OG',4]]},
  {name:'Johannisstraße 56',units:[['joh','Wohnung',4]]},
  {name:'Richard-Wagner-Straße 1',units:[['wag-1','1. OG',5]]},
@@ -819,6 +819,8 @@ const TS_BUILDINGS=['Sandbergweg 28','Vogelbeerenweg 58','Apenrader Straße 188'
 BUILDINGS.forEach(b=>b.owner=TS_BUILDINGS.includes(b.name)?'Torben Schmidt':'PSA Immobilien');
 const UNITS=[];BUILDINGS.forEach(b=>b.units.forEach(([id,label,cap])=>UNITS.push({id,label,cap,addr:b.name,owner:b.owner})));
 const UNIT=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+// Frühere Etagenbezeichnungen, damit ältere Rechnungen weiter erkannt werden
+const UNIT_ALIAS={'h88-dg':['dg']};
 let ownerSel='all';
 try{const o=localStorage.getItem('mafl-owner');if(o==='all'||OWNERS.includes(o))ownerSel=o}catch(e){}
 // Welche Eigentümer dieser Nutzer sehen darf (aus members.owners; die Datenbank setzt das zusätzlich durch)
@@ -1935,7 +1937,7 @@ function matchUnit(location){
   const rest=floorPart||floorKey(m[1].slice(bld.name.length));
   if(bld.units.length===1&&!rest)return bld.units[0][0];
   if(!rest)return null;
-  const cand=bld.units.filter(([id,label])=>{const k=floorKey(label);const k2=k.replace('rechts','r').replace('links','l');return k===rest||k2===rest||(rest.length>=2&&(k.startsWith(rest)||rest.startsWith(k)))||(rest.length>=4&&k.includes(rest))});
+  const cand=bld.units.filter(([id,label])=>{if((UNIT_ALIAS[id]||[]).includes(rest))return true;const k=floorKey(label);const k2=k.replace('rechts','r').replace('links','l');return k===rest||k2===rest||(rest.length>=2&&(k.startsWith(rest)||rest.startsWith(k)))||(rest.length>=4&&k.includes(rest))});
   return cand.length===1?cand[0][0]:(bld.units.length===1?bld.units[0][0]:null);
 }
 // Wohnung aus Fließtext erkennen, z. B. „Wasserschaden in der Amselstraße 2 … betreffen die Wohnung im 2. Obergeschoß“.
@@ -1952,7 +1954,7 @@ function unitFromText(text){
     while((m=re.exec(s.replace(/ß/g,'ss'))))k.push(m[1]?m[1]+'og':m[3]?'eg':m[4]?'dg':m[5]?'ug':'og');
     const side=/\brechts\b/i.test(s)?'rechts':/\blinks\b/i.test(s)?'links':'';return{k,side}};
   const pick=s=>{const {k,side}=keysIn(s);return bld.units.filter(([id,label])=>{const u=floorKey(label);
-    return k.some(x=>u===x||(u.startsWith(x)&&(!side||u.endsWith(side))))}).map(u=>u[0])};
+    return k.some(x=>(UNIT_ALIAS[id]||[]).includes(x)||u===x||(u.startsWith(x)&&(!side||u.endsWith(side))))}).map(u=>u[0])};
   const near=t.match(/wohnung\s+(?:im|in der|in)\s+[^.;]{0,40}/i);
   if(near){const c=[...new Set(pick(near[0]))];if(c.length===1)return c[0]}
   const c=[...new Set(pick(t))];return c.length===1?c[0]:null;
