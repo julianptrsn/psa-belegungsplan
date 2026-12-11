@@ -162,7 +162,18 @@ td.b{font-weight:600}
 #lg-body .lg-lock{margin-top:22px}
 .lg-h{margin:26px 0 0;font-size:17px;display:flex;align-items:center;gap:8px}.lg-pwrow input{flex:1;min-width:0}
 @media (max-width:600px){.lg-list{grid-template-columns:1fr}}
-.ab-mode{margin-bottom:14px}
+.ab-mode{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;margin:4px 0 18px;border-radius:18px;background:rgba(0,0,0,.22);border:1px solid var(--glass-line);box-shadow:inset 0 1px 3px rgb(0 0 0/.25)}
+.ab-mode::before{content:'';position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 7px);border-radius:14px;background:linear-gradient(180deg,var(--gold),#E09A2F);box-shadow:0 6px 18px rgb(231 163 62/.35);transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+.ab-mode[data-m=ab]::before{transform:translateX(calc(100% + 4px))}
+.ab-mode button{all:unset;position:relative;z-index:1;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:62px;padding:8px 14px;border-radius:14px;color:var(--muted);transition:color .2s}
+.ab-mode button svg{width:26px;height:26px;flex:none}
+.ab-mode button span{display:grid;text-align:left;line-height:1.2}
+.ab-mode button b{font-size:16.5px;font-weight:700}
+.ab-mode button small{font-size:12px;opacity:.85}
+.ab-mode button:hover{color:var(--fg)}
+.ab-mode button[aria-pressed=true]{color:#2a1a00}
+.ab-mode button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:600px){.ab-mode button{gap:9px;min-height:56px;padding:8px}.ab-mode button b{font-size:15px}.ab-mode button svg{width:22px;height:22px}}
 .rn-form .rn-in{display:grid;gap:12px;padding:4px 16px 16px}
 .rn-big{min-height:48px;font-size:16px;justify-content:center;width:100%}
 .rn-start{border-style:dashed}
@@ -862,7 +873,10 @@ body{background:
   </section>
 
   <section class="view" id="view-ab" hidden>
-    <div class="seg ab-mode" id="ab-mode" hidden><button data-m="rn" aria-pressed="true">Reinigung</button><button data-m="ab" aria-pressed="false">Abnahmen</button></div>
+    <div class="ab-mode" id="ab-mode" role="tablist" aria-label="Bereich wählen" hidden>
+      <button data-m="rn" role="tab" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3l-1.5 6M9 21l1.2-6.2a2 2 0 0 1 2-1.6h1.6a2 2 0 0 1 2 1.6L17 21z"/><path d="M5 8l1 1.5L7.5 10 6 11l-1 1.5L4 11l-1.5-1L4 9.5zM18 3l.7 1 1 .7-1 .7-.7 1-.7-1-1-.7 1-.7z"/></svg><span><b>Reinigung</b><small id="ab-mode-rn"></small></span></button>
+      <button data-m="ab" role="tab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span><b>Abnahmen</b><small id="ab-mode-ab"></small></span></button>
+    </div>
     <div id="rn-body"></div>
     <div id="ab-wrap">
     <div class="filters">
@@ -1120,7 +1134,7 @@ function render(){
   if(view==='ab')renderAbView();
   if(view==='co')renderCosts();
   if(view==='lq')renderLiquidity();
-  $('#kpis').hidden=view==='lg'||cleanOnly||(view==='ab'&&abMode==='rn');
+  $('#kpis').hidden=view==='lg'||view==='ab'||cleanOnly;
   if(view==='lg')renderLogins();
   $('#companies').replaceChildren(...[...new Set(bookings.map(b=>b.company).filter(Boolean))].sort().map(c=>el('option',{value:c})));
 }
@@ -4693,7 +4707,11 @@ function renderAbView(){
   const showAb=abVisible()||(canInspect&&AB_FOR_ALL),showRn=canClean||canWrite;
   if(!showRn)abMode='ab';if(!showAb)abMode='rn';
   $('#ab-mode').hidden=!(showAb&&showRn);
-  document.querySelectorAll('#ab-mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===abMode));
+  document.querySelectorAll('#ab-mode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===abMode);b.setAttribute('aria-selected',b.dataset.m===abMode)});
+  $('#ab-mode').dataset.m=abMode;
+  {const m0=TODAY.slice(0,7)+'-01',mins=cleanLog.filter(x=>x.work_date>=m0).reduce((t,x)=>t+x.minutes,0);
+   $('#ab-mode-rn').textContent=cleanReady?(mins?hm(mins).replace(' Std.','')+' Std. im '+MONTHS[+TODAY.slice(5,7)-1]:'Zeiten erfassen'):'';
+   const open=(inspections||[]).filter(i=>!i.invoice_id).length;$('#ab-mode-ab').textContent=open?open+' offen':'Mängel & Rechnung'}
   $('#ab-wrap').hidden=abMode!=='ab';$('#rn-body').hidden=abMode!=='rn';
   if(abMode==='ab')renderInspections();else renderCleaning();
 }
