@@ -105,7 +105,9 @@ td.b{font-weight:600}
 .co-pct{margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--font-num);max-width:340px}
 .co-gh{max-width:380px}
 .co-il{white-space:nowrap}
-.co-tbl tr.co-item.virt .co-il{color:var(--warn)}
+.co-tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:999px;margin-right:8px;vertical-align:1px}
+.co-il.rein .co-tag{background:var(--warn-soft);color:var(--warn)} .co-il.rein{color:#F6D08E}
+.co-il.verw .co-tag{background:var(--accent-soft);color:var(--accent)} .co-il.verw{color:#B9E6EC}
 .co-gbar{height:4px;background:var(--sunk);border-radius:2px;margin:6px 0 4px 20px;max-width:340px;overflow:hidden}
 .co-gbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
 .co-names{margin-left:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
@@ -4137,6 +4139,14 @@ function unitPerf(uid,m0){
   return{rev,months,perMonth:rev/months,nights,perNight:nights?rev/nights:0,nightsPerMonth:nights/months};
 }
 
+// „Zoe Zemke: 600, Frauke Andresen: 600, Vanessa Zemke: 370“ → [{n,w}]; ohne Beträge gleichmäßig aus dem Gesamtlohn
+function parseStaff(txt,budget){
+  const parts=String(txt||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)\s*[:=]\s*([\d.,]+)\s*€?$/);return m?{n:m[1].trim(),w:+m[2].replace(/\./g,'').replace(',','.')}:{n:x,w:null}});
+  if(!parts.length)return[{n:'Reinigungskräfte',w:budget}];
+  const known=parts.filter(x=>x.w!=null).reduce((t,x)=>t+x.w,0),open=parts.filter(x=>x.w==null);
+  open.forEach(x=>x.w=Math.max(0,(budget-known))/open.length);
+  return parts;
+}
 // Kleines Popup an einem Element (fest positioniert, damit es nicht von der Tabelle abgeschnitten wird)
 function coPop(anchor,title,rows,sum){
   coPopHide();
@@ -4167,9 +4177,11 @@ function renderCosts(){
   myOwners.filter(o=>ownerSel==='all'||ownerSel===o).forEach(o=>{const f=finSet[o];if(!f||!(+f.clean_budget))return;
     const tot=+f.clean_budget*(1+(+f.clean_surcharge||0)/100);
     const dist=costs.filter(c=>isHoursCost(c)&&costOwner(c)===o).reduce((t,c)=>t+costPerMonth(c,m0),0);
-    const rest=Math.round((tot-dist)*100)/100;
-    if(rest>0.5)cleanRest.push({id:null,virtual:true,owner:o,category:'personal',interval:'monthly',amount:rest,valid_from:m0,
-      label:'Reinigung'+(f.clean_staff?' · '+f.clean_staff:''),note:(dist?'noch nicht verteilt: ':'noch keiner Wohnung zugeordnet · ')+eur2(rest)+' von '+eur2(tot)+' ('+eur(+f.clean_budget)+' Lohn + '+(+f.clean_surcharge||0)+' %)'})});
+    const rest=Math.round((tot-dist)*100)/100;if(!(rest>0.5))return;
+    // je Reinigungskraft eine Zeile: „Name: Lohn“ (ohne Lohn: gleichmäßig aufgeteilt)
+    const staff=parseStaff(f.clean_staff,+f.clean_budget),sur=+f.clean_surcharge||0,frac=rest/tot;
+    staff.forEach(x=>cleanRest.push({id:null,virtual:true,owner:o,category:'personal',interval:'monthly',amount:Math.round(x.w*(1+sur/100)*frac*100)/100,valid_from:m0,
+      label:'Reinigung · '+x.n,note:eur(x.w)+' Lohn + '+sur+' % Abgaben · '+(dist?Math.round(frac*100)+' % noch nicht auf Wohnungen verteilt':'noch keiner Wohnung zugeordnet')}))});
   general.push(...cleanRest);
   const genM=general.reduce((t,c)=>t+(c.virtual?c.amount:costNorm(c,m0)),0);
   const unitsM=rows.reduce((t,r)=>t+r.c.total,0), totM=unitsM+genM;
@@ -4221,11 +4233,12 @@ function renderCosts(){
   // Allgemeine Kosten: je Kostenart eine Zeile, aufklappbar
   if(general.length){
     const groups={};general.forEach(c=>{const v=c.virtual?c.amount:costNorm(c,m0);if(!v&&!costInMonth(c,m0)&&c.valid_from<=m0)return;(groups[c.category]=groups[c.category]||[]).push([c,v])});
-    const gl=Object.entries(groups).map(([k,it])=>({k,it:it.sort((a,b)=>b[1]-a[1]),sum:it.reduce((t,x)=>t+x[1],0)})).sort((a,b)=>b.sum-a.sum);
+    const rk=c=>/^Verwaltung/.test(c.label||'')?0:/^Reinigung/.test(c.label||'')?1:2;
+    const gl=Object.entries(groups).map(([k,it])=>({k,it:it.sort((a,b)=>rk(a[0])-rk(b[0])||b[1]-a[1]),sum:it.reduce((t,x)=>t+x[1],0)})).sort((a,b)=>b.sum-a.sum);
     tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'7',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'}),el('td',{class:'r',text:eur(genM)}),el('td',{class:'r',text:beds?eur2(genM/beds):''}),el('td',{colspan:'4'})));
     gl.forEach(g=>{
       const open=coOpen.has(g.k);
-      const names=g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^(Verwaltung|Reinigung) · /,'')).filter(n=>n!==COST_CATS[g.k]);
+      const names=[...new Set(g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^(Verwaltung|Reinigung) · /,'')))].filter(n=>n!==COST_CATS[g.k]);
       const tr=el('tr',{class:'co-grp'+(open?' open':''),tabindex:'0','aria-expanded':String(open),onclick:()=>{open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()},onkeydown:e=>{if(e.key==='Enter'){open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()}}},
         el('td',{colspan:'7'},el('div',{class:'co-gh'},el('span',{class:'co-car',text:'▸'}),el('b',{text:COST_CATS[g.k]||g.k}),el('span',{class:'co-cnt',text:g.it.length+' Posten'}),el('span',{class:'co-pct',text:genM?Math.round(g.sum/genM*100)+' %':''})),
           el('div',{class:'co-gbar'},el('i',{style:'width:'+(genM?Math.max(2,g.sum/genM*100):0)+'%'})),
@@ -4233,7 +4246,7 @@ function renderCosts(){
         el('td',{class:'r num b',text:eur(g.sum)}),el('td',{class:'r num',text:beds?eur2(g.sum/beds):'–'}),el('td',{colspan:'4'}));
       tb.append(tr);
       if(open)g.it.forEach(([c,v])=>tb.append(el('tr',{class:'co-item'+(c.virtual?' virt':''),tabindex:'0',onclick:()=>canWrite&&(c.virtual?openCleaning():openCostEdit(c.id))},
-        el('td',{colspan:'7'},el('div',{class:'co-il',text:c.label||COST_CATS[c.category]}),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
+        el('td',{colspan:'7'},el('div',{class:'co-il'+(/^Reinigung\b/.test(c.label||'')?' rein':/^Verwaltung\b/.test(c.label||'')?' verw':'')},...(()=>{const L=c.label||COST_CATS[c.category],m=L.match(/^(Reinigung|Verwaltung) · (.*)$/);return m?[el('span',{class:'co-tag',text:m[1]}),document.createTextNode(m[2])]:[document.createTextNode(L)]})()),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
         el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'}))));
     });
   }
@@ -4347,7 +4360,7 @@ function openCleaning(){
     if(own){own.value=owner;own.addEventListener('change',()=>{owner=own.value;draw()})}
     const rate=el('input',{id:'cl-rate',type:'number',step:'0.5',min:'0',value:st.rate,inputmode:'decimal'});
     const budIn=el('input',{id:'cl-bud',type:'number',step:'1',min:'0',value:fs.clean_budget??'',placeholder:'z. B. 1570',inputmode:'decimal'});
-    const staffIn=el('input',{id:'cl-staff',value:fs.clean_staff||'',placeholder:'z. B. Zoe, Frauke, Vanessa'});
+    const staffIn=el('input',{id:'cl-staff',value:fs.clean_staff||'',placeholder:'Zoe Zemke: 600, Frauke Andresen: 600'});
     budIn.addEventListener('input',()=>{fs.clean_budget=budIn.value;upd()});
     const sur=el('input',{id:'cl-sur',type:'number',step:'1',min:'0',value:st.sur,inputmode:'decimal'});
     const from=el('select',{id:'cl-from'},...[0,1,2].map(k=>{const ms=addMonths(m0,k);return el('option',{value:ms,text:MONTHS_LONG[+ms.slice(5,7)-1]+' '+ms.slice(0,4)})}));
@@ -4377,6 +4390,7 @@ function openCleaning(){
       try{
         const row={owner,clean_rate:r,clean_surcharge:sp,updated_at:new Date().toISOString()};
         if('clean_budget' in fs||budIn.value!=='')row.clean_budget=budIn.value===''?null:+String(budIn.value).replace(',','.');
+        {const st2=parseStaff(staffIn.value,0);if(st2.length&&st2.every(x=>/[:=]/.test(staffIn.value))&&st2.reduce((t,x)=>t+x.w,0)>0)row.clean_budget=st2.reduce((t,x)=>t+x.w,0)}
         if('clean_staff' in fs||staffIn.value.trim())row.clean_staff=staffIn.value.trim()||null;
         let fr=await sb.from('finance_settings').upsert(row).select('owner');
         if(fr.error&&/clean_staff/.test(fr.error.message)){delete row.clean_staff;fr=await sb.from('finance_settings').upsert(row).select('owner')}
@@ -4403,7 +4417,7 @@ function openCleaning(){
       el('div',{class:'two'},el('div',{class:'field'},el('label',{for:'cl-rate',text:'Stundenlohn (€)'}),rate),el('div',{class:'field'},el('label',{for:'cl-sur',text:'Nebenkosten (% auf Lohn)'}),sur,el('div',{class:'hint',text:'z. B. Abgaben, Material'}))),
       eff,
       el('div',{class:'two'},el('div',{class:'field'},el('label',{for:'cl-bud',text:'Reinigungslohn / Monat (€)'}),budIn,el('div',{class:'hint',text:'laut Lohnabrechnung, ohne Nebenkosten'})),
-        el('div',{class:'field'},el('label',{for:'cl-staff',text:'Reinigungskräfte'}),staffIn)),
+        el('div',{class:'field'},el('label',{for:'cl-staff',text:'Reinigungskräfte'}),staffIn,el('div',{class:'hint',text:'je Person „Name: Lohn“, mit Komma getrennt'}))),
       el('div',{class:'field'},el('label',{for:'cl-from',text:'Gilt ab'}),from,el('div',{class:'hint',text:'Bisherige Werte bleiben für frühere Monate erhalten.'})),
       el('div',{class:'cl-list'},...rows),
       sumEl,
