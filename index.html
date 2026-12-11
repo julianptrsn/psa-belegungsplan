@@ -86,6 +86,7 @@ td.b{font-weight:600}
 .co-tbl td:first-child{min-width:190px}.co-tbl td:first-child .s{white-space:nowrap}
 .co-tbl tr.co-bld td{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 12px;cursor:default}
 .co-tbl tr.co-bld:hover{background:none}
+.co-tbl tr.co-sumrow td{font-weight:700;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:default}
 .co-tbl tfoot td,.lq-tbl tfoot td{font-weight:700;border-top:1px solid var(--line);padding:10px 12px}
 .co-tips{list-style:none;margin:0;padding:6px 0}
 .co-tips li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line-soft)}
@@ -4145,12 +4146,18 @@ function renderCosts(){
         el('td',{class:'r'},be==null?el('span',{class:'s',text:'–'}):el('div',{},el('span',{class:'num',text:Math.ceil(be)+' Nächte'}),el('div',{class:'s',text:'bisher Ø '+Math.round(r.p.nightsPerMonth)+' belegt'}))));
       tb.append(tr)});
   });
+  // Zwischensumme der Wohnungen (ohne allgemeine Kosten)
+  const ubC={};rows.forEach(r=>Object.entries(r.c.by).forEach(([k,v])=>ubC[k]=(ubC[k]||0)+v));
+  const pm=(v)=>(v>=0?'+':'−')+eur(Math.abs(v));
+  tb.append(el('tr',{class:'co-sumrow'},el('td',{text:'Summe Wohnungen'}),el('td',{class:'r num',text:String(beds),title:'Betten in Wohnungen mit erfassten Kosten'}),...cats.map(k=>el('td',{class:'r num',text:fmtE(ubC[k])})),
+    el('td',{class:'r num',text:fmtE(unitsM-cats.reduce((t,k)=>t+(ubC[k]||0),0))}),el('td',{class:'r num b',text:eur(unitsM)}),el('td',{class:'r num',text:beds?eur2(unitsM/beds):'–'}),el('td',{class:'r num',text:beds?eur2(unitsM/beds/30.42):'–'}),
+    el('td',{class:'r num',text:eur(revM)}),el('td',{class:'r num '+(revM-unitsM>=0?'pos':'neg'),text:pm(revM-unitsM)}),el('td')));
   if(general.length)tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'13',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'})),
     ...general.map(c=>el('tr',{tabindex:'0',onclick:()=>openCostEdit(c.id)},el('td',{colspan:'6'},el('div',{text:c.label||COST_CATS[c.category]}),el('div',{class:'s',text:COST_CATS[c.category]+' · '+COST_INT[c.interval]+(c.interval!=='monthly'?' '+eur2(c.amount):'')})),
       el('td',{class:'r num b',text:eur(costPerMonth(c,m0))}),el('td',{colspan:'5'}))));
-  const tf=el('tfoot',{},el('tr',{},el('td',{text:'Summe'}),el('td',{class:'r num',text:String(beds),title:'Betten in Wohnungen mit erfassten Kosten'}),...cats.map(k=>el('td',{class:'r num',text:fmtE(byCat[k])})),
-    el('td',{class:'r num',text:fmtE(totM-cats.reduce((t,k)=>t+(byCat[k]||0),0))}),el('td',{class:'r num b',text:eur(totM)}),el('td',{class:'r num',text:beds?eur2(totM/beds):'–',title:'alle Kosten inkl. allgemeiner Kosten je vermietbarem Bett'}),el('td',{class:'r num',text:beds?eur2(totM/beds/30.42):'–'}),el('td',{class:'r num',text:eur(revM)}),
-    el('td',{class:'r num '+(revM-totM>=0?'pos':'neg'),text:(revM-totM>=0?'+':'−')+eur(Math.abs(revM-totM))}),el('td')));
+  const tf=el('tfoot',{},el('tr',{},el('td',{text:'Gesamt inkl. allgemeiner Kosten',colspan:'7'}),el('td',{class:'r num b',text:eur(totM)}),
+    el('td',{class:'r num',text:beds?eur2(totM/beds):'–',title:'alle Kosten je vermietbarem Bett'}),el('td',{class:'r num',text:beds?eur2(totM/beds/30.42):'–'}),el('td',{class:'r num',text:eur(revM)}),
+    el('td',{class:'r num '+(revM-totM>=0?'pos':'neg'),text:pm(revM-totM)}),el('td')));
   const catPanel=el('div',{class:'panel'},el('header',{},el('h2',{text:'Kosten nach Art'}),el('span',{text:'pro Monat'})),el('div',{class:'hbars',style:'padding:12px 16px'}));
   hbars(catPanel.querySelector('.hbars'),Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[COST_CATS[k]||k,v]),'Noch keine Kosten erfasst.');
   const tips=el('div',{class:'panel'},el('header',{},el('h2',{text:'Noch nicht erfasst?'}),el('span',{text:'typische Kosten für Monteurwohnungen'})),
