@@ -162,6 +162,27 @@ td.b{font-weight:600}
 #lg-body .lg-lock{margin-top:22px}
 .lg-h{margin:26px 0 0;font-size:17px;display:flex;align-items:center;gap:8px}.lg-pwrow input{flex:1;min-width:0}
 @media (max-width:600px){.lg-list{grid-template-columns:1fr}}
+.ab-mode{margin-bottom:14px}
+.rn-form .rn-in{display:grid;gap:12px;padding:4px 16px 16px}
+.rn-big{min-height:48px;font-size:16px;justify-content:center;width:100%}
+.rn-start{border-style:dashed}
+.rn-timer{display:grid;gap:8px}
+.rn-timer.on{grid-template-columns:1fr;background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px;padding:14px}
+.rn-timer.on small{display:block;color:var(--muted);font-size:12.5px}
+.rn-run{font-size:34px;color:var(--accent)}
+.rn-tb{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.rn-or{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;text-align:center}
+.rn-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:600px){.rn-two{grid-template-columns:1fr}}
+.rn-dur{display:flex;align-items:center;gap:6px}.rn-dur input{width:76px;text-align:right}.rn-dur select{width:84px}.rn-dur span{color:var(--muted);font-size:13px}
+.rn-quick{display:flex;flex-wrap:wrap;gap:6px}
+.rn-q{all:unset;cursor:pointer;padding:8px 12px;border-radius:999px;border:1px solid var(--glass-line);font-family:var(--font-num);font-size:14px}
+.rn-q[aria-pressed=true],.rn-q:hover{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.rn-mnav{display:flex;align-items:center;gap:10px;padding:0 16px 10px}
+.rn-list li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+.rn-people{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.rn-p{background:var(--sunk);border-radius:10px;padding:8px 12px;display:grid}.rn-p small{font-size:11px;color:var(--muted)}
+.rn-rep{display:grid;gap:16px;margin-top:16px}
+#rn-body{display:grid;gap:16px}
 .cl-list{display:grid;gap:10px;margin:4px 0}
 .cl-bld{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .cl-bn{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 12px}
@@ -702,7 +723,7 @@ body{background:
     <button class="nav-item" role="tab" id="tab-tl" data-view="tl" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18M7 3v4M12 10v4M16 17v4"/></svg><span>Belegungsplan</span></button>
     <button class="nav-item" role="tab" id="tab-ls" data-view="ls" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Buchungen</span></button>
     <button class="nav-item" role="tab" id="tab-rg" data-view="rg" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></svg><span>Rechnungen</span></button>
-    <button class="nav-item" role="tab" id="tab-ab" data-view="ab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span>Abnahmen</span></button>
+    <button class="nav-item" role="tab" id="tab-ab" data-view="ab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3H9zM7 5H5v16h14V5h-2M8.5 13.5l2.5 2.5 4.5-5"/></svg><span>Reinigung &amp; Abnahme</span></button>
     <button class="nav-item" role="tab" id="tab-co" data-view="co" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9.5 13.2c.5-.9 1.4-1.4 2.5-1.4 1.6 0 2.8 1.3 2.8 3s-1.2 3-2.8 3c-1.1 0-2-.5-2.5-1.4M8.5 14.6h4M8.5 16.1h4"/></svg><span>Kosten</span></button>
     <button class="nav-item" role="tab" id="tab-lq" data-view="lq" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 17V12M10 17V8M15 17v-5M20 17V5"/><path d="m4 9 5-4 5 4 6-5"/></svg><span>Liquidität</span></button>
     <button class="nav-item" role="tab" id="tab-lg" data-view="lg" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg><span>Daten &amp; Logins</span></button>
@@ -841,6 +862,9 @@ body{background:
   </section>
 
   <section class="view" id="view-ab" hidden>
+    <div class="seg ab-mode" id="ab-mode" hidden><button data-m="rn" aria-pressed="true">Reinigung</button><button data-m="ab" aria-pressed="false">Abnahmen</button></div>
+    <div id="rn-body"></div>
+    <div id="ab-wrap">
     <div class="filters">
       <div class="seg" id="ab-seg">
         <button data-f="open" aria-pressed="true">Offen</button>
@@ -853,6 +877,7 @@ body{background:
     </div>
     <div id="ab-note"></div>
     <div class="ab-list" id="ab-list"></div>
+    </div>
   </section>
 
   <section class="view" id="view-co" hidden>
@@ -1074,9 +1099,11 @@ const unitName=id=>{const u=UNIT[id];return u?(u.label==='Wohnung'?u.addr:u.addr
 /* ===== Rendering ===== */
 function render(){
   document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
-  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Abnahmen',co:'Kosten',lq:'Liquidität',lg:'Daten & Logins'}[view];
+  $('#page-title').textContent={ov:'Übersicht',tl:'Belegungsplan',ls:'Buchungen',rg:'Rechnungen',ab:'Reinigung & Abnahme',co:'Kosten',lq:'Liquidität',lg:'Daten & Logins'}[view];
   $('#btn-new-m').hidden=!canWrite;$('#side-act-lbl').hidden=!canWrite;
-  $('#tab-ab').hidden=!abVisible();if(view==='ab'&&!abVisible())view='ov';
+  const abTab=abVisible()||canClean;$('#tab-ab').hidden=!abTab;if(view==='ab'&&!abTab)view='ov';
+  // Reinigungskräfte ohne weitere Rechte sehen nur „Reinigung & Abnahme“
+  if(cleanOnly){view='ab';['ov','tl','ls','rg'].forEach(v=>$('#tab-'+v).hidden=true)}
   $('#tab-co').hidden=$('#tab-lq').hidden=!finVisible();if((view==='co'||view==='lq')&&!finVisible())view='ov';
   $('#tab-lg').hidden=!canWrite;if(view==='lg'&&!canWrite)view='ov';
   ['ov','tl','ls','rg','ab','co','lq','lg'].forEach(v=>$('#view-'+v).hidden=v!==view);
@@ -1090,10 +1117,10 @@ function render(){
   if(view==='tl')renderTimeline();
   if(view==='ls')renderList();
   if(view==='rg')renderBilling();
-  if(view==='ab')renderInspections();
+  if(view==='ab')renderAbView();
   if(view==='co')renderCosts();
   if(view==='lq')renderLiquidity();
-  $('#kpis').hidden=view==='lg';
+  $('#kpis').hidden=view==='lg'||cleanOnly||(view==='ab'&&abMode==='rn');
   if(view==='lg')renderLogins();
   $('#companies').replaceChildren(...[...new Set(bookings.map(b=>b.company).filter(Boolean))].sort().map(c=>el('option',{value:c})));
 }
@@ -1102,7 +1129,7 @@ function renderStatus(){
   const s=$('#status-line');s.replaceChildren();
   if(!loaded){s.append(el('p',{class:'ro-note',text:'Buchungen werden geladen …'}));return}
   if(!isMember){s.append(el('div',{class:'notice',style:'margin-top:14px'},el('b',{text:'Dein Zugang ist noch nicht freigeschaltet. '}),'Bitte Julian, dich in Supabase als Mitglied einzutragen.'));return}
-  if(!canWrite&&writeKnown)s.append(el('p',{class:'ro-note',style:'margin-top:10px',text:'Du siehst den Belegungsplan im Lesemodus.'}));
+  if(!canWrite&&writeKnown&&!cleanOnly)s.append(el('p',{class:'ro-note',style:'margin-top:10px',text:'Du siehst den Belegungsplan im Lesemodus.'}));
 }
 
 function renderKpis(){
@@ -1820,6 +1847,7 @@ document.querySelectorAll('#lq-seg button').forEach(b=>b.addEventListener('click
 $('#lq-tax').addEventListener('change',e=>{liqTax=e.target.checked;try{localStorage.setItem('mafl-liq-tax',liqTax?'1':'0')}catch(e){}renderLiquidity()});
 $('#btn-conew').addEventListener('click',()=>openCostEdit(null));
 $('#btn-clean').addEventListener('click',openCleaning);
+document.querySelectorAll('#ab-mode button').forEach(b=>b.addEventListener('click',()=>{setAbMode(b.dataset.m);render()}));
 $('#btn-lgnew').addEventListener('click',()=>openLoginEdit(null));
 $('#btn-lglock').addEventListener('click',()=>vLock(false));
 $('#lg-search').addEventListener('input',e=>{vQuery=e.target.value;vTouch();renderLogins()});
@@ -4541,8 +4569,139 @@ function openLoginEdit(id){
     el('footer',{},del,el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),save));
 }
 
+/* ===== Reinigung: Zeiterfassung ===== */
+let canClean=false,cleanOnly=false,cleanLog=[],cleanReady=false,abMode='rn',rnMonth=TODAY.slice(0,7)+'-01',rnWho='';
+try{abMode=localStorage.getItem('mafl-ab-mode')||'rn'}catch(e){}
+const RN_TIMER='mafl-rn-timer';
+async function loadCleaning(){
+  const from=addMonths(TODAY.slice(0,7)+'-01',-13);
+  const r=await sb.from('cleaning_log').select('*').gte('work_date',from).order('work_date',{ascending:false}).order('created_at',{ascending:false});
+  cleanReady=!r.error;cleanLog=r.error?[]:r.data;
+}
+const hm=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h+':'+String(m).padStart(2,'0')+' Std.'};
+const myCleanName=()=>memberNames[myId]||'';
+function rnTimer(){try{return JSON.parse(localStorage.getItem(RN_TIMER)||'null')}catch(e){return null}}
+function cleanUnits(){return UNITS.filter(u=>allowedOwner(u.owner))}
+function renderCleaning(){
+  const box=$('#rn-body');
+  if(!cleanReady){box.replaceChildren(el('div',{class:'notice'},el('b',{text:'Noch ein Datenbank-Schritt nötig. '}),'Bitte die Datei 34_reinigung_zeiterfassung.sql einmal im Supabase SQL Editor ausführen.'));return}
+  const parts=[];
+  if(canClean)parts.push(rnForm());
+  // eigene Einträge (Reinigungskraft) bzw. Auswertung (Bearbeiter)
+  if(canWrite)parts.push(rnReport());
+  else parts.push(rnMine());
+  box.replaceChildren(...parts);
+}
+function rnUnitSelect(id,val){
+  const s=el('select',{id},el('option',{value:'',text:'Wohnung wählen …'}),...BUILDINGS.map(b=>{const us=b.units.filter(([u])=>cleanUnits().find(x=>x.id===u));return us.length?el('optgroup',{label:b.name},...us.map(([u,l])=>el('option',{value:u,text:l==='Wohnung'?b.name:b.name+' · '+l}))):null}).filter(Boolean));
+  s.value=val||'';return s;
+}
+function rnForm(){
+  const t=rnTimer();
+  const staffNames=canWrite?parseStaff(finSet['PSA Immobilien']?.clean_staff,0).map(x=>x.n).filter(n=>n&&n!=='Reinigungskräfte'):[];
+  const who=canWrite?el('select',{id:'rn-who'},el('option',{value:'',text:'Reinigungskraft …'}),...staffNames.map(n=>el('option',{value:n,text:n})),el('option',{value:myCleanName()||'ich',text:(myCleanName()||'ich')+' (ich)'})):null;
+  if(who)who.value=rnWho||'';
+  const unit=rnUnitSelect('rn-unit',t?.unit);
+  const date=el('input',{id:'rn-date',type:'date',value:TODAY,max:TODAY});
+  const hh=el('input',{id:'rn-h',type:'number',min:'0',max:'16',step:'1',placeholder:'0',inputmode:'numeric'});
+  const mm=el('select',{id:'rn-m'},...[0,15,30,45].map(v=>el('option',{value:v,text:String(v).padStart(2,'0')})));
+  const note=el('input',{id:'rn-note',placeholder:'optional, z. B. Endreinigung, Fenster'});
+  const err=el('div',{class:'hint bad'});
+  const quick=el('div',{class:'rn-quick'},...[[30,'0:30'],[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00'],[240,'4:00']].map(([m,l])=>el('button',{class:'rn-q',type:'button',onclick:e=>{hh.value=Math.floor(m/60);mm.value=String(m%60);quick.querySelectorAll('.rn-q').forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget))}},l)));
+  const save=async(minutes,start)=>{
+    err.textContent='';
+    if(!unit.value){err.textContent='Bitte die Wohnung wählen.';return false}
+    if(canWrite&&who&&!who.value){err.textContent='Bitte die Reinigungskraft wählen.';return false}
+    if(!(minutes>0)){err.textContent='Bitte die Dauer eintragen.';return false}
+    const row={unit_id:unit.value,work_date:date.value||TODAY,minutes:Math.round(minutes),start_time:start||null,staff_name:canWrite&&who?(who.value==='ich'?myCleanName()||null:who.value):myCleanName()||null,note:note.value.trim()||null};
+    const r=await sb.from('cleaning_log').insert(row).select('*');
+    if(r.error){err.textContent='Speichern hat nicht geklappt: '+r.error.message;return false}
+    if(who)rnWho=who.value;
+    toast('Reinigung erfasst: '+unitName(row.unit_id)+' · '+hm(row.minutes));await loadCleaning();renderCleaning();return true;
+  };
+  const saveBtn=el('button',{class:'btn primary rn-big'},'Eintragen');
+  saveBtn.addEventListener('click',async()=>{saveBtn.disabled=true;const ok=await save((+hh.value||0)*60+(+mm.value||0));if(!ok)saveBtn.disabled=false});
+  // Stoppuhr
+  let timerBox;
+  if(t){
+    const since=new Date(t.start);
+    const lbl=el('b',{class:'num rn-run'});
+    let iv;const tick=()=>{if(iv&&!lbl.isConnected){clearInterval(iv);return}const m=(Date.now()-since)/60000;lbl.textContent=hm(m).replace(' Std.','')+' Std.'};
+    tick();iv=setInterval(tick,15000);
+    const stop=el('button',{class:'btn primary rn-big'},'Fertig – Zeit speichern');
+    stop.addEventListener('click',async()=>{unit.value=unit.value||t.unit;stop.disabled=true;
+      const m=Math.max(1,Math.round((Date.now()-since)/60000/5)*5);
+      const ok=await save(m,since.toTimeString().slice(0,5));if(ok)localStorage.removeItem(RN_TIMER);else stop.disabled=false});
+    const cancel=el('button',{class:'btn',onclick:()=>{localStorage.removeItem(RN_TIMER);renderCleaning()}},'Abbrechen');
+    timerBox=el('div',{class:'rn-timer on'},el('div',{},el('small',{text:'Läuft seit '+since.toTimeString().slice(0,5)+' Uhr · '+unitName(t.unit)}),lbl),el('div',{class:'rn-tb'},cancel,stop));
+  }else{
+    const start=el('button',{class:'btn rn-big rn-start'},'▶  Stoppuhr starten');
+    start.addEventListener('click',()=>{if(!unit.value){err.textContent='Bitte zuerst die Wohnung wählen.';unit.focus();return}
+      localStorage.setItem(RN_TIMER,JSON.stringify({unit:unit.value,start:new Date().toISOString()}));renderCleaning()});
+    timerBox=el('div',{class:'rn-timer'},el('div',{class:'hint',text:'Beim Ankommen starten, beim Gehen „Fertig“ tippen – die Zeit wird automatisch eingetragen.'}),start);
+  }
+  const f=(id,l,i)=>el('div',{class:'field'},el('label',{for:id,text:l}),i);
+  return el('section',{class:'panel rn-form'},el('header',{},el('h2',{text:'Reinigung erfassen'}),el('span',{text:canWrite?'auch für andere':(myCleanName()||'')})),
+    el('div',{class:'rn-in'},
+      who?f('rn-who','Reinigungskraft',who):null,
+      f('rn-unit','Wohnung',unit),
+      timerBox,
+      el('div',{class:'rn-or',text:'oder Dauer direkt eintragen'}),
+      el('div',{class:'rn-two'},f('rn-date','Datum',date),el('div',{class:'field'},el('label',{for:'rn-h',text:'Dauer'}),el('div',{class:'rn-dur'},hh,el('span',{text:'Std.'}),mm,el('span',{text:'Min.'})))),
+      quick,f('rn-note','Notiz',note),err,saveBtn));
+}
+function rnEntry(x,del){
+  return el('li',{},el('div',{class:'main'},el('div',{class:'t',text:unitName(x.unit_id)}),
+      el('div',{class:'s',text:[fmt(x.work_date),x.start_time?'ab '+x.start_time.slice(0,5)+' Uhr':'',canWrite?x.staff_name:'',x.note].filter(Boolean).join(' · ')})),
+    el('div',{class:'r num',text:hm(x.minutes)}),
+    del?el('button',{class:'lg-mini','aria-label':'Eintrag löschen',onclick:async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';return}
+      const r=await sb.from('cleaning_log').delete().eq('id',x.id).select('id');if(r.error||!r.data?.length){toast('Löschen nicht mehr möglich');return}toast('Eintrag gelöscht');await loadCleaning();renderCleaning()}},'✕'):null);
+}
+function rnMonthNav(){
+  const L=MONTHS_LONG[+rnMonth.slice(5,7)-1]+' '+rnMonth.slice(0,4);
+  return el('div',{class:'rn-mnav'},el('button',{class:'btn small','aria-label':'Vormonat',onclick:()=>{rnMonth=addMonths(rnMonth,-1);renderCleaning()}},'‹'),el('b',{text:L}),
+    el('button',{class:'btn small','aria-label':'Folgemonat',disabled:rnMonth>=TODAY.slice(0,7)+'-01',onclick:()=>{rnMonth=addMonths(rnMonth,1);renderCleaning()}},'›'));
+}
+function rnMine(){
+  const m1=addMonths(rnMonth,1),list=cleanLog.filter(x=>x.user_id===myId&&x.work_date>=rnMonth&&x.work_date<m1);
+  const tot=list.reduce((t,x)=>t+x.minutes,0);
+  return el('section',{class:'panel'},el('header',{},el('h2',{text:'Meine Einträge'}),el('span',{text:hm(tot)+' im Monat'})),rnMonthNav(),
+    list.length?el('ul',{class:'rows rn-list'},...list.map(x=>rnEntry(x,(Date.now()-new Date(x.created_at))<14*864e5))):el('p',{class:'ro-note',style:'padding:0 16px 14px',text:'Noch keine Einträge in diesem Monat.'}));
+}
+function rnReport(){
+  const m1=addMonths(rnMonth,1),list=cleanLog.filter(x=>x.work_date>=rnMonth&&x.work_date<m1);
+  const tot=list.reduce((t,x)=>t+x.minutes,0);
+  // geplant: Wochenstunden aus „Reinigung verteilen“ × Wochen im Monat
+  const days=diff(rnMonth,m1),cur=rnMonth.slice(0,7)===TODAY.slice(0,7),part=cur?diff(rnMonth,addDays(TODAY,1))/days:1;
+  const plan=uid=>{const c=costs.find(c=>c.unit_id===uid&&isHoursCost(c)&&c.valid_from<=rnMonth&&(!c.valid_to||c.valid_to>=rnMonth));return c?+c.hours*60:0};
+  const units=cleanUnits().filter(u=>plan(u.id)||list.some(x=>x.unit_id===u.id));
+  const byP={};list.forEach(x=>{const k=x.staff_name||'ohne Namen';byP[k]=(byP[k]||0)+x.minutes});
+  const rows=units.map(u=>{const ist=list.filter(x=>x.unit_id===u.id).reduce((t,x)=>t+x.minutes,0),soll=plan(u.id),sollBis=soll*part;
+    const d=ist-sollBis;return el('tr',{},el('td',{text:unitName(u.id)}),el('td',{class:'r num',text:soll?hm(soll/WK).replace(' Std.',''):'–'}),el('td',{class:'r num',text:soll?hm(soll).replace(' Std.',''):'–'}),
+      el('td',{class:'r num b',text:ist?hm(ist).replace(' Std.',''):'–'}),el('td',{class:'r num '+(soll?(d>=-15?'pos':'neg'):''),text:soll?(d>=0?'+':'−')+hm(Math.abs(d)).replace(' Std.',''):'–'}))});
+  const sollT=units.reduce((t,u)=>t+plan(u.id),0);
+  return el('div',{class:'rn-rep'},
+    el('section',{class:'panel'},el('header',{},el('h2',{text:'Auswertung'}),el('span',{text:'erfasst '+hm(tot)+(sollT?' · geplant '+hm(sollT*part)+(cur?' bis heute':''):'')})),rnMonthNav(),
+      Object.keys(byP).length?el('div',{class:'rn-people'},...Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([n,m])=>el('div',{class:'rn-p'},el('small',{text:n}),el('b',{class:'num',text:hm(m)})))):null,
+      units.length?el('div',{class:'tbl-wrap'},el('table',{class:'rn-tbl'},el('thead',{},el('tr',{},el('th',{text:'Wohnung'}),el('th',{class:'r',text:'Plan / Woche'}),el('th',{class:'r',text:'Plan / Monat'}),el('th',{class:'r',text:'Erfasst'}),el('th',{class:'r',text:cur?'Abweichung bis heute':'Abweichung'}))),el('tbody',{},...rows))):
+        el('p',{class:'ro-note',style:'padding:0 16px 14px',text:'Noch keine Planstunden (Kosten → Reinigung verteilen) und keine Einträge in diesem Monat.'})),
+    el('section',{class:'panel'},el('header',{},el('h2',{text:'Alle Einträge'}),el('span',{text:list.length+' im Monat'})),
+      list.length?el('ul',{class:'rows rn-list'},...list.map(x=>rnEntry(x,true))):el('p',{class:'ro-note',style:'padding:0 16px 14px',text:'Keine Einträge.'})));
+}
+function setAbMode(m){abMode=m;try{localStorage.setItem('mafl-ab-mode',m)}catch(e){}renderAbView()}
+function renderAbView(){
+  const showAb=abVisible()||(canInspect&&AB_FOR_ALL),showRn=canClean||canWrite;
+  if(!showRn)abMode='ab';if(!showAb)abMode='rn';
+  $('#ab-mode').hidden=!(showAb&&showRn);
+  document.querySelectorAll('#ab-mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===abMode));
+  $('#ab-wrap').hidden=abMode!=='ab';$('#rn-body').hidden=abMode!=='rn';
+  if(abMode==='ab')renderInspections();else renderCleaning();
+}
+
 /* --- Reinigung nach Stunden verteilen --- */
 const isHoursCost=c=>c.category==='reinigung'&&c.hours!=null;
+const WK=52/12; // Wochen pro Monat
+const fmtH=h=>(+h).toLocaleString('de-DE',{maximumFractionDigits:2});
 function openCleaning(){
   const owners=myOwners.filter(o=>ownerSel==='all'||ownerSel===o);
   let owner=owners.includes('PSA Immobilien')?'PSA Immobilien':owners[0];
@@ -4551,7 +4710,7 @@ function openCleaning(){
     const fs=finSet[owner]||{};
     const units=UNITS.filter(u=>u.owner===owner&&allowedOwner(u.owner));
     const cur=uid=>costs.find(c=>c.unit_id===uid&&isHoursCost(c)&&(!c.valid_to||c.valid_to>=m0)&&c.valid_from<=addMonths(m0,1));
-    const st={rate:fs.clean_rate??15,sur:fs.clean_surcharge??0,from:m0,h:Object.fromEntries(units.map(u=>[u.id,cur(u.id)?+cur(u.id).hours:'']))};
+    const st={rate:fs.clean_rate??15,sur:fs.clean_surcharge??0,from:m0,h:Object.fromEntries(units.map(u=>[u.id,cur(u.id)?Math.round(+cur(u.id).hours/WK*100)/100:'']))}; // h = Stunden pro Woche
     const own=owners.length>1?el('select',{id:'cl-owner'},...owners.map(o=>el('option',{value:o,text:o}))):null;
     if(own){own.value=owner;own.addEventListener('change',()=>{owner=own.value;draw()})}
     const rate=el('input',{id:'cl-rate',type:'number',step:'0.5',min:'0',value:st.rate,inputmode:'decimal'});
@@ -4564,19 +4723,19 @@ function openCleaning(){
     const cells={};
     const upd=()=>{st.rate=+String(rate.value).replace(',','.')||0;st.sur=+String(sur.value).replace(',','.')||0;
       const r=st.rate*(1+st.sur/100);eff.textContent='= '+eur2(r)+' je Stunde inkl. Nebenkosten';
-      let H=0,T=0;units.forEach(u=>{const h=+st.h[u.id]||0;H+=h;T+=h*r;cells[u.id].textContent=h?eur2(h*r):'–'});
+      let H=0,T=0;units.forEach(u=>{const h=(+st.h[u.id]||0)*WK;H+=h;T+=h*r;cells[u.id].textContent=h?eur2(h*r)+' / Monat':'–'});
       const pers=costs.filter(c=>costInScope(c)&&c.category==='personal'&&!c.unit_id).reduce((t,c)=>t+costPerMonth(c,m0),0);
       const bud=+String(budIn.value).replace(',','.')||0,budH=st.rate?bud/st.rate:0;
-      sumEl.replaceChildren(el('div',{},el('small',{text:'Stunden / Monat'}),el('b',{class:'num',text:H.toLocaleString('de-DE',{maximumFractionDigits:1})})),
+      sumEl.replaceChildren(el('div',{},el('small',{text:'Stunden / Woche'}),el('b',{class:'num',text:(H/WK).toLocaleString('de-DE',{maximumFractionDigits:1})}),el('span',{class:'cl-note',text:'≈ '+H.toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. im Monat'})),
         el('div',{},el('small',{text:'Reinigungskosten / Monat'}),el('b',{class:'num',text:eur2(T)})),
-        bud?el('div',{class:Math.abs(H-budH)<.5?'':'cl-off'},el('small',{text:'Laut Lohnabrechnung'}),el('b',{class:'num',text:budH.toLocaleString('de-DE',{maximumFractionDigits:1})+' Std.'}),el('span',{class:'cl-note',text:eur(bud)+' Reinigungslohn · '+(Math.abs(H-budH)<.5?'alles verteilt':(budH-H>0?'noch '+(budH-H).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. offen':(H-budH).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. zu viel'))})):null,
+        bud?el('div',{class:Math.abs(H-budH)<.5?'':'cl-off'},el('small',{text:'Laut Lohnabrechnung'}),el('b',{class:'num',text:(budH/WK).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. / Woche'}),el('span',{class:'cl-note',text:eur(bud)+' Reinigungslohn · '+(Math.abs(H-budH)<.5?'alles verteilt':(budH-H>0?'noch '+((budH-H)/WK).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std./Woche offen':((H-budH)/WK).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std./Woche zu viel'))})):null,
         pers?el('div',{},el('small',{text:'Personal (allgemein) erfasst'}),el('b',{class:'num',text:eur2(pers)})):null)};
     const rows=BUILDINGS.filter(b=>b.units.some(u=>units.find(x=>x.id===u[0]))).map(b=>el('div',{class:'cl-bld'},el('div',{class:'cl-bn',text:b.name}),
       ...b.units.filter(u=>units.find(x=>x.id===u[0])).map(([uid,label])=>{
-        const i=el('input',{type:'number',step:'0.5',min:'0',value:st.h[uid],placeholder:'0','aria-label':'Stunden '+unitName(uid),inputmode:'decimal'});
+        const i=el('input',{type:'number',step:'0.5',min:'0',value:st.h[uid],placeholder:'0','aria-label':'Stunden pro Woche '+unitName(uid),inputmode:'decimal'});
         i.addEventListener('input',()=>{st.h[uid]=i.value;upd()});
         cells[uid]=el('span',{class:'num cl-v'});
-        return el('label',{class:'cl-row'},el('span',{text:label==='Wohnung'?b.name:label}),el('span',{class:'cl-in'},i,el('small',{text:'Std.'})),cells[uid])})));
+        return el('label',{class:'cl-row'},el('span',{text:label==='Wohnung'?b.name:label}),el('span',{class:'cl-in'},i,el('small',{text:'Std./Wo.'})),cells[uid])})));
     [rate,sur].forEach(x=>x.addEventListener('input',upd));
     const err=el('div',{class:'hint bad'});
     const save=el('button',{class:'btn primary'},'Speichern');
@@ -4592,11 +4751,11 @@ function openCleaning(){
         if(fr.error&&/clean_staff/.test(fr.error.message)){delete row.clean_staff;fr=await sb.from('finance_settings').upsert(row).select('owner')}
         if(fr.error)throw fr.error;
         for(const u of units){
-          const h=+String(st.h[u.id]).replace(',','.')||0, amt=Math.round(h*r*(1+sp/100)*100)/100;
+          const wk=+String(st.h[u.id]).replace(',','.')||0, h=Math.round(wk*WK*100)/100, amt=Math.round(h*r*(1+sp/100)*100)/100;
           const c=cur(u.id);
-          if(c&&+c.hours===h&&+c.rate===r&&+(c.surcharge_pct||0)===sp)continue;
-          const row={unit_id:u.id,building:null,owner,category:'reinigung',label:'Reinigung ('+h.toLocaleString('de-DE')+' Std.)',amount:amt,interval:'monthly',due_day:c?.due_day||28,
-            valid_from:vf,valid_to:null,hours:h,rate:r,surcharge_pct:sp,note:h+' Std. × '+eur2(r)+(sp?' + '+sp+' % Nebenkosten':''),updated_at:new Date().toISOString()};
+          if(c&&Math.abs(+c.hours-h)<0.02&&+c.rate===r&&+(c.surcharge_pct||0)===sp)continue;
+          const row={unit_id:u.id,building:null,owner,category:'reinigung',label:'Reinigung ('+fmtH(wk)+' Std./Woche)',amount:amt,interval:'monthly',due_day:c?.due_day||28,
+            valid_from:vf,valid_to:null,hours:h,rate:r,surcharge_pct:sp,note:fmtH(wk)+' Std./Woche ≈ '+fmtH(h)+' Std./Monat × '+eur2(r)+(sp?' + '+sp+' % Nebenkosten':''),updated_at:new Date().toISOString()};
           if(c&&c.valid_from>=vf){
             const q=h?await sb.from('costs').update(row).eq('id',c.id).select('id'):await sb.from('costs').delete().eq('id',c.id).select('id');if(q.error)throw q.error;
           }else{
@@ -4617,7 +4776,7 @@ function openCleaning(){
       el('div',{class:'field'},el('label',{for:'cl-from',text:'Gilt ab'}),from,el('div',{class:'hint',text:'Bisherige Werte bleiben für frühere Monate erhalten.'})),
       el('div',{class:'cl-list'},...rows),
       sumEl,
-      el('p',{class:'ro-note',text:'Je Wohnung die Reinigungsstunden pro Monat eintragen. Daraus entsteht je Wohnung ein Kostenposten „Reinigung“. Personal, das du hier verteilst, bitte nicht zusätzlich als allgemeine Personalkosten erfassen – sonst zählt es doppelt.'}),err),
+      el('p',{class:'ro-note',text:'Je Wohnung die Reinigungsstunden pro Woche eintragen (gerechnet mit 4,33 Wochen pro Monat). Daraus entsteht je Wohnung ein Kostenposten „Reinigung“. Personal, das du hier verteilst, bitte nicht zusätzlich als allgemeine Personalkosten erfassen – sonst zählt es doppelt.'}),err),
       el('footer',{},el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),save));
     upd();
   };
@@ -5035,7 +5194,7 @@ async function loadBookings(){
   {const pr=await fetchAll(()=>sb.from('invoices').select('id,positions').order('id'));posReady=!pr.error;
    if(!pr.error){const m=Object.fromEntries(pr.data.map(r=>[r.id,r.positions]));invoices.forEach(i=>i.positions=m[i.id]||null)}}
   bookings=data.map(fromRow);
-  await Promise.all([loadBilling(),loadInspections(),loadFinance(),canWrite?loadLogins():null]);
+  await Promise.all([loadBilling(),loadInspections(),loadFinance(),canWrite?loadLogins():null,loadCleaning()]);
   loaded=true;render();
   setTimeout(maybeShowProjectPopup,600);
   if(editing&&editing.id&&!bookings.find(b=>b.id===editing.id)){closeDrawer();toast('Diese Buchung wurde gelöscht.')}
@@ -5072,12 +5231,13 @@ async function startApp(session){
   if(started===session.user.id)return;
   started=session.user.id;myId=session.user.id;
   $('#auth').hidden=true;$('#app').hidden=false;
-  let {data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners,can_inspect');
+  let {data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners,can_inspect,can_clean');
+  if(memErr)({data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners,can_inspect'));
   if(memErr)({data:mem,error:memErr}=await sb.from('members').select('user_id,name,can_edit,owners'));
   if(memErr)({data:mem}=await sb.from('members').select('user_id,name,can_edit'));
   memberNames=Object.fromEntries((mem||[]).map(m=>[m.user_id,m.name||'']));
   const me=(mem||[]).find(m=>m.user_id===myId);
-  isMember=!!me;canWrite=!!me?.can_edit;canInspect=canWrite||!!me?.can_inspect;writeKnown=true;
+  isMember=!!me;canWrite=!!me?.can_edit;canInspect=canWrite||!!me?.can_inspect;canClean=canWrite||!!me?.can_clean;cleanOnly=!canWrite&&!!me?.can_clean&&!(AB_FOR_ALL&&me?.can_inspect);writeKnown=true;
   myOwners=Array.isArray(me?.owners)?OWNERS.filter(o=>me.owners.includes(o)):OWNERS.slice();
   applyOwnerSelect();
   $('#user-name').textContent=me?.name||session.user.email;
@@ -5095,12 +5255,13 @@ async function startApp(session){
     .on('postgres_changes',{event:'*',schema:'public',table:'inspection_items'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'costs'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'logins'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'cleaning_log'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'finance_settings'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'mail_log'},p=>{if(mailLogHook)mailLogHook((p.new||p.old)?.invoice_id)})
     .subscribe();
 }
 function stopApp(){
-  started=null;bookings=[];loaded=false;isMember=false;canWrite=false;canInspect=false;inspections=[];closeDrawer();
+  started=null;bookings=[];loaded=false;isMember=false;canWrite=false;canInspect=false;canClean=false;cleanOnly=false;cleanLog=[];inspections=[];closeDrawer();
   if(channel){sb.removeChannel(channel);channel=null}
   showAuth('login');
 }
