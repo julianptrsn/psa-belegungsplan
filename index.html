@@ -97,7 +97,12 @@ td.b{font-weight:600}
 .co-tbl tr.co-item td{padding:6px 12px 6px 44px;font-size:13px;border-bottom:1px solid var(--line-soft)}
 .co-tbl tr.co-item td.r{padding-left:12px}
 .co-tbl tr.co-item{background:rgba(255,255,255,.02)}
-.co-tbl tr.co-sumrow td{font-weight:700;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:default}
+.co-tbl tr.co-sumrow td{font-weight:700;font-size:15px;background:color-mix(in srgb,var(--accent) 13%,transparent);border-top:2px solid var(--accent);border-bottom:10px solid var(--solid-2);padding-top:13px;padding-bottom:13px;cursor:default}
+.co-tbl tr.co-sumrow:hover{background:none}
+.co-tbl tr.co-sumrow td:first-child{color:var(--accent);text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
+.co-tbl tr.co-sumrow td:first-child::before{content:'Σ';display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:14px;margin-right:9px;vertical-align:-5px;letter-spacing:0}
+.co-tbl tfoot td{background:color-mix(in srgb,var(--gold) 12%,transparent);border-top:2px solid var(--gold)!important;font-size:15px;padding-top:13px!important;padding-bottom:13px!important}
+.co-tbl tfoot td:first-child{color:var(--gold);text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
 .co-tbl tfoot td,.lq-tbl tfoot td{font-weight:700;border-top:1px solid var(--line);padding:10px 12px}
 .co-tips{list-style:none;margin:0;padding:6px 0}
 .co-tips li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line-soft)}
