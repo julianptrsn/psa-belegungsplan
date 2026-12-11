@@ -107,6 +107,11 @@ td.b{font-weight:600}
 .co-il{white-space:nowrap}
 .co-tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:999px;margin-right:8px;vertical-align:1px}
 .co-il.rein .co-tag{background:var(--warn-soft);color:var(--warn)} .co-il.rein{color:#F6D08E}
+.co-tbl tr.co-sub td{padding:8px 12px 10px 44px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.035);font-weight:600}
+.co-tbl tr.co-sub td.r{padding-left:12px}
+.co-sub .co-tag{margin-right:10px}
+.co-sub.rein .co-tag{background:var(--warn);color:#2a1a00}.co-sub.verw .co-tag{background:var(--accent);color:var(--accent-fg)}
+.co-sub.rein td.b{color:#F6D08E}.co-sub.verw td.b{color:#B9E6EC}
 .co-il.verw .co-tag{background:var(--accent-soft);color:var(--accent)} .co-il.verw{color:#B9E6EC}
 .co-gbar{height:4px;background:var(--sunk);border-radius:2px;margin:6px 0 4px 20px;max-width:340px;overflow:hidden}
 .co-gbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
@@ -4245,9 +4250,16 @@ function renderCosts(){
           open||!names.length?null:el('div',{class:'s co-names',text:names.join(' · ')})),
         el('td',{class:'r num b',text:eur(g.sum)}),el('td',{class:'r num',text:beds?eur2(g.sum/beds):'–'}),el('td',{colspan:'4'}));
       tb.append(tr);
-      if(open)g.it.forEach(([c,v])=>tb.append(el('tr',{class:'co-item'+(c.virtual?' virt':''),tabindex:'0',onclick:()=>canWrite&&(c.virtual?openCleaning():openCostEdit(c.id))},
+      const subRow=(key,lbl,list)=>{const sum=list.reduce((t,x)=>t+x[1],0);
+        const dist=key==='rein'?costs.filter(c=>isHoursCost(c)&&costInScope(c)).reduce((t,c)=>t+costPerMonth(c,m0),0):0;
+        return el('tr',{class:'co-sub '+key},el('td',{colspan:'7'},el('span',{class:'co-tag',text:lbl+' gesamt'}),el('span',{class:'s',text:list.length+(list.length===1?' Person':' Personen')+(dist?' · zusätzlich '+eur(dist)+' bereits auf Wohnungen verteilt (gesamt '+eur(sum+dist)+')':'')})),
+          el('td',{class:'r num b',text:eur(sum)}),el('td',{class:'r num',text:beds?eur2(sum/beds):'–'}),el('td',{colspan:'4'}))};
+      if(open)g.it.forEach(([c,v],ix)=>{tb.append(el('tr',{class:'co-item'+(c.virtual?' virt':''),tabindex:'0',onclick:()=>canWrite&&(c.virtual?openCleaning():openCostEdit(c.id))},
         el('td',{colspan:'7'},el('div',{class:'co-il'+(/^Reinigung\b/.test(c.label||'')?' rein':/^Verwaltung\b/.test(c.label||'')?' verw':'')},...(()=>{const L=c.label||COST_CATS[c.category],m=L.match(/^(Reinigung|Verwaltung) · (.*)$/);return m?[el('span',{class:'co-tag',text:m[1]}),document.createTextNode(m[2])]:[document.createTextNode(L)]})()),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
-        el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'}))));
+        el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'})));
+        const nx=g.it[ix+1],k0=rk(c),k1=nx?rk(nx[0]):-1;
+        if(g.k==='personal'&&k0<2&&k1!==k0){const list=g.it.filter(([x])=>rk(x)===k0);tb.append(subRow(k0===0?'verw':'rein',k0===0?'Verwaltung':'Reinigung',list))}
+      });
     });
   }
   const tf=el('tfoot',{},el('tr',{},el('td',{text:'Gesamt inkl. allgemeiner Kosten',colspan:'7'}),el('td',{class:'r num b',text:eur(totM)}),
