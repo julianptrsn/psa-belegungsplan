@@ -115,6 +115,7 @@ td.b{font-weight:600}
 .co-sub .co-tag{margin-right:10px}
 .co-sub.rein .co-tag{background:var(--warn);color:#2a1a00}.co-sub.verw .co-tag{background:var(--accent);color:var(--accent-fg)}
 .co-sub.rein td.b{color:#F6D08E}.co-sub.verw td.b{color:#B9E6EC}
+.co-il.hand .co-tag{background:rgba(196,160,255,.16);color:#C9B2FF}.co-il.hand{color:#DCCFFF}
 .co-il.verw .co-tag{background:var(--accent-soft);color:var(--accent)} .co-il.verw{color:#B9E6EC}
 .co-gbar{height:4px;background:var(--sunk);border-radius:2px;margin:6px 0 4px 20px;max-width:340px;overflow:hidden}
 .co-gbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
@@ -4245,7 +4246,7 @@ function renderCosts(){
   // Allgemeine Kosten: je Kostenart eine Zeile, aufklappbar
   if(general.length){
     const groups={};general.forEach(c=>{const v=c.virtual?c.amount:costNorm(c,m0);if(!v&&!costInMonth(c,m0)&&c.valid_from<=m0)return;(groups[c.category]=groups[c.category]||[]).push([c,v])});
-    const rk=c=>/^Verwaltung/.test(c.label||'')?0:/^Reinigung/.test(c.label||'')?1:2;
+    const rk=c=>/^Verwaltung/.test(c.label||'')?0:/^Reinigung/.test(c.label||'')?1:/^Handwerk/.test(c.label||'')?2:3;
     const gl=Object.entries(groups).map(([k,it])=>({k,it:it.sort((a,b)=>rk(a[0])-rk(b[0])||b[1]-a[1]),sum:it.reduce((t,x)=>t+x[1],0)})).sort((a,b)=>b.sum-a.sum);
     const tg=()=>{coGenOpen=!coGenOpen;try{localStorage.setItem('mafl-co-gen',coGenOpen?'1':'0')}catch(e){}renderCosts()};
     tb.append(el('tr',{class:'co-bld co-gen'+(coGenOpen?' open':''),tabindex:'0',role:'button','aria-expanded':String(coGenOpen),onclick:tg,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}},
@@ -4253,7 +4254,7 @@ function renderCosts(){
       el('td',{class:'r',text:eur(genM)}),el('td',{class:'r',text:beds?eur2(genM/beds):''}),el('td',{colspan:'4'})));
     if(coGenOpen)gl.forEach(g=>{
       const open=coOpen.has(g.k);
-      const names=[...new Set(g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^(Verwaltung|Reinigung) · /,'')))].filter(n=>n!==COST_CATS[g.k]);
+      const names=[...new Set(g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^(Verwaltung|Reinigung|Handwerk) · /,'')))].filter(n=>n!==COST_CATS[g.k]);
       const tr=el('tr',{class:'co-grp'+(open?' open':''),tabindex:'0','aria-expanded':String(open),onclick:()=>{open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()},onkeydown:e=>{if(e.key==='Enter'){open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()}}},
         el('td',{colspan:'7'},el('div',{class:'co-gh'},el('span',{class:'co-car',text:'▸'}),el('b',{text:COST_CATS[g.k]||g.k}),el('span',{class:'co-cnt',text:g.it.length+' Posten'}),el('span',{class:'co-pct',text:genM?Math.round(g.sum/genM*100)+' %':''})),
           el('div',{class:'co-gbar'},el('i',{style:'width:'+(genM?Math.max(2,g.sum/genM*100):0)+'%'})),
@@ -4265,7 +4266,7 @@ function renderCosts(){
         return el('tr',{class:'co-sub '+key},el('td',{colspan:'7'},el('span',{class:'co-tag',text:lbl+' gesamt'}),el('span',{class:'s',text:list.length+(list.length===1?' Person':' Personen')+(dist?' · zusätzlich '+eur(dist)+' bereits auf Wohnungen verteilt (gesamt '+eur(sum+dist)+')':'')})),
           el('td',{class:'r num b',text:eur(sum)}),el('td',{class:'r num',text:beds?eur2(sum/beds):'–'}),el('td',{colspan:'4'}))};
       if(open)g.it.forEach(([c,v],ix)=>{tb.append(el('tr',{class:'co-item'+(c.virtual?' virt':''),tabindex:'0',onclick:()=>canWrite&&(c.virtual?openCleaning():openCostEdit(c.id))},
-        el('td',{colspan:'7'},el('div',{class:'co-il'+(/^Reinigung\b/.test(c.label||'')?' rein':/^Verwaltung\b/.test(c.label||'')?' verw':'')},...(()=>{const L=c.label||COST_CATS[c.category],m=L.match(/^(Reinigung|Verwaltung) · (.*)$/);return m?[el('span',{class:'co-tag',text:m[1]}),document.createTextNode(m[2])]:[document.createTextNode(L)]})()),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
+        el('td',{colspan:'7'},el('div',{class:'co-il'+(/^Reinigung\b/.test(c.label||'')?' rein':/^Verwaltung\b/.test(c.label||'')?' verw':/^Handwerk\b/.test(c.label||'')?' hand':'')},...(()=>{const L=c.label||COST_CATS[c.category],m=L.match(/^(Reinigung|Verwaltung|Handwerk) · (.*)$/);return m?[el('span',{class:'co-tag',text:m[1]}),document.createTextNode(m[2])]:[document.createTextNode(L)]})()),el('div',{class:'s',text:COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
         el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'})));
         const nx=g.it[ix+1],k0=rk(c),k1=nx?rk(nx[0]):-1;
         if(g.k==='personal'&&k0<2&&k1!==k0){const list=g.it.filter(([x])=>rk(x)===k0);tb.append(subRow(k0===0?'verw':'rein',k0===0?'Verwaltung':'Reinigung',list))}
