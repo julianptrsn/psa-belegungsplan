@@ -5,7 +5,7 @@
 create table if not exists public.costs (
   id uuid primary key default gen_random_uuid(),
   owner text not null default 'PSA Immobilien' check (owner in ('PSA Immobilien','Torben Schmidt')),
-  unit_id text references public.units(id) on delete set null,
+  unit_id text,                                   -- Wohnungs-ID wie im Tool, z. B. 'afw-og'
   building text,                                  -- z. B. 'Alt Frösleer Weg 18 A' (wird auf dessen Wohnungen verteilt)
   category text not null default 'sonstiges',     -- miete | strom | internet | muell | nebenkosten | rundfunk | versicherung | reinigung | software | beratung | sonstiges
   label text,
@@ -22,8 +22,20 @@ create index if not exists costs_owner on public.costs(owner);
 
 -- Sichtbar für Mitglieder, die den Eigentümer sehen dürfen (wie Wohnungen und Buchungen)
 create or replace function public.can_see_owner(o text) returns boolean
-language sql stable security definer set search_path = public as
-$$ select exists (select 1 from members m where m.user_id = auth.uid() and o = any(m.owners)) $$;
+language plpgsql stable security definer set search_path = public as
+$$
+declare ok boolean;
+begin
+  -- Mit Eigentümer-Sichtbarkeit (members.owners): nur freigegebene Eigentümer, sonst alle Mitglieder
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'members' and column_name = 'owners') then
+    execute 'select exists (select 1 from public.members m where m.user_id = auth.uid() and $1 = any(m.owners))' into ok using o;
+  else
+    select exists (select 1 from public.members m where m.user_id = auth.uid()) into ok;
+  end if;
+  return coalesce(ok, false);
+end
+$$;
 
 alter table public.costs enable row level security;
 drop policy if exists "Kosten lesen" on public.costs;
