@@ -2814,7 +2814,7 @@ function openDraft(id){
 async function saveDraft(){
   const d=invDraft;const c=customers.find(x=>x.id===d.customerId);
   const data=JSON.parse(JSON.stringify(d));delete data.draftId;
-  let total=null;try{total=calcInvoice(d.lines.filter(l=>l.kind!=='abgabe'),{lodging:lodgingApplies(d.to),exempt:d.exempt}).total}catch(e){}
+  let total=null;try{total=calcInvoice(d.lines.filter(l=>l.kind!=='abgabe'),{lodging:lodgingApplies(d.to,d.unitId),exempt:d.exempt}).total}catch(e){}
   const row={unit_id:d.unitId||null,customer_id:c?.id||null,booking_id:d.bookingId||null,customer:c?custName(c):'',period_start:d.from||null,period_end:d.to||null,total,data,updated_at:new Date().toISOString()};
   const res=d.draftId?await sb.from('invoice_drafts').update(row).eq('id',d.draftId).select():await sb.from('invoice_drafts').insert(row).select();
   if(res.error||!res.data?.length){toast(!draftsReady?'Bitte zuerst SQL 13 (Entwürfe) in Supabase ausführen.':'Entwurf konnte nicht gespeichert werden'+(res.error?': '+res.error.message:'.'));return false}
@@ -2991,7 +2991,10 @@ async function importCustomersCsv(file){
     el('footer',{},el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Abbrechen'),btn),true);
 }
 /* --- Rechnung: Berechnung --- */
-function lodgingApplies(periodEnd){return !!bset&&!!periodEnd&&periodEnd>=bset.lodging_tax_since}
+// Beherbergungsabgabe nur für Wohnungen in Flensburg (Satzung der Stadt Flensburg); Harrislee usw. sind nicht betroffen
+const NOT_FLENSBURG=['Alt Frösleer Weg 18 A','Hainstraße 2'];
+const inFlensburg=unitId=>!unitId||!UNIT[unitId]||!NOT_FLENSBURG.includes(UNIT[unitId].addr);
+function lodgingApplies(periodEnd,unitId){return !!bset&&!!periodEnd&&periodEnd>=bset.lodging_tax_since&&inFlensburg(unitId)}
 function calcInvoice(lines,o){
   const rows=lines.filter(l=>l.kind!=='abgabe').map(l=>({...l,qty:+l.qty||0,price:+l.price||0,vat:+l.vat||0}));
   rows.forEach(l=>l.amount=r2(l.qty*l.price));
@@ -3154,6 +3157,7 @@ function drawInvoiceDrawer(){
   const exNote=el('input',{id:'iv-exnote',value:d.exemptNote,placeholder:'Grund (optional), z. B. Dauerwohnsitz – Nachweis liegt vor'});
   const exWrap=el('div',{hidden:!d.exempt},exNote);
   exCb.addEventListener('change',()=>{d.exempt=!exCb.checked;exWrap.hidden=!d.exempt;upd()});exNote.addEventListener('input',()=>d.exemptNote=exNote.value);
+  const noLodHint=el('div',{class:'hint',hidden:true});
   const lodgeBox=el('div',{style:'display:grid;gap:6px'},el('label',{class:'check',for:'iv-ex'},exCb,el('span',{text:'Beherbergungsabgabe berechnen'})),exWrap);
   const payIn=el('input',{id:'iv-pay',type:'number',min:'0',max:'120',step:'1',inputmode:'numeric',value:d.payDays});payIn.addEventListener('input',()=>{d.payDays=payIn.value===''?0:+payIn.value;upd()});
   const payHint=el('div',{class:'hint'});
@@ -3178,7 +3182,8 @@ function drawInvoiceDrawer(){
         const clash=ob&&ob.ids.includes('_draft')&&ob.ranges.some(r=>r.to>ld);
         extHint.append(el('div',{class:clash?'warnbox':'hint',style:clash?'':'font-weight:600;color:var(--accent)',text:'Die Buchung wird bis '+fmt(lastNight)+' verlängert.'+(clash?' Achtung: Dann ist die Wohnung ab '+fmt(ob.ranges.find(r=>r.to>ld).from)+' überbelegt.':'')}))}}
     payHint.textContent=+d.payDays?'fällig am '+fmt(addDays(TODAY,+d.payDays)):'sofort fällig';
-    const lod=lodgingApplies(d.to);lodgeBox.hidden=!lod;
+    const lod=lodgingApplies(d.to,d.unitId);lodgeBox.hidden=!lod;
+    {const out=!!d.unitId&&!inFlensburg(d.unitId)&&!d.inspectionId;noLodHint.hidden=!out;if(out)noLodHint.textContent='Keine Beherbergungsabgabe: '+UNIT[d.unitId].addr+' liegt nicht in Flensburg.'}
     const r=calcInvoice(d.lines,{lodging:lod,exempt:d.exempt});
     linesBox.querySelectorAll('.amt').forEach(a=>{const l=d.lines[+a.dataset.ix];a.textContent=l&&l.qty!==''&&l.price!==''?eur2(r2((+l.qty||0)*(+l.price||0))):'—'});
     const rows=[];
@@ -3220,7 +3225,7 @@ function drawInvoiceDrawer(){
       presets?el('div',{class:'qrow'},el('span',{class:'qlbl',text:'Schnellwahl'}),presets):null,
       el('div',{class:'perrow'},perHint,el('label',{class:'check',for:'iv-dep'},depCb,depLabel)),
       extHint),
-    card('Positionen',bk?priceSrc(bk):null,linesBox,d.inspectionId?null:lodgeBox),
+    card('Positionen',bk?priceSrc(bk):null,linesBox,d.inspectionId?null:lodgeBox,noLodHint),
     el('div',{class:'ivbottom'},
       card('Zahlung & Hinweis',fld('iv-pay','Zahlungsziel (Tage)',payIn,payHint),fld('iv-notes','Hinweis auf der Rechnung',notes)),
       el('section',{class:'ivcard ivsum'},el('h3',{text:'Summe'}),sum,nextNo)),
@@ -3251,7 +3256,7 @@ function buildDraftInvoice(preview){
   if(invNights(d.from,d.to,d.depart)<1){toast('Bitte den Leistungszeitraum prüfen.');return null}
   const lines=d.lines.filter(l=>l.kind!=='abgabe');
   if(!lines.length||lines.some(l=>l.qty===''||l.price===''||!+l.qty||!(l.text||'').trim())){toast('Bitte alle Positionen mit Beschreibung, Menge und Preis ausfüllen.');return null}
-  const lod=lodgingApplies(d.to);
+  const lod=lodgingApplies(d.to,d.unitId);
 
   const r=calcInvoice(lines,{lodging:lod,exempt:d.exempt});
   const first=r.lines.find(l=>l.kind==='night')||r.lines[0];
