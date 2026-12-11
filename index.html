@@ -105,6 +105,7 @@ td.b{font-weight:600}
 .cl-in small{color:var(--muted);font-size:12px}.cl-v{text-align:right;color:var(--muted)}
 .cl-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .cl-sum>div{background:var(--sunk);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.cl-off b{color:var(--warn)}.cl-note{font-size:12px;color:var(--muted)}
 .cl-sum small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .lq-taxck{align-items:center;font-size:13px;color:var(--muted)}
 .lq-chart{margin-top:16px}
@@ -796,7 +797,7 @@ body{background:
   <section class="view" id="view-lq" hidden>
     <div class="filters">
       <div class="seg" id="lq-seg"><button data-p="0" aria-pressed="true">Gesichert</button><button data-p="1" aria-pressed="false">Mit Prognose</button></div>
-      <label class="check lq-taxck"><input type="checkbox" id="lq-tax"> <span>Steuern &amp; Abgaben einrechnen</span></label>
+      <label class="check lq-taxck"><input type="checkbox" id="lq-tax"> <span>Beherbergungsabgabe einrechnen</span></label>
     </div>
     <div id="lq-body"></div>
   </section>
@@ -828,6 +829,9 @@ const TS_BUILDINGS=['Sandbergweg 28','Vogelbeerenweg 58','Apenrader Straße 188'
 BUILDINGS.forEach(b=>b.owner=TS_BUILDINGS.includes(b.name)?'Torben Schmidt':'PSA Immobilien');
 const UNITS=[];BUILDINGS.forEach(b=>b.units.forEach(([id,label,cap])=>UNITS.push({id,label,cap,addr:b.name,owner:b.owner})));
 const UNIT=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+// Wohnungen in Renovierung: nur im Menü Kosten, nicht buchbar und nicht in Belegung/Auslastung
+const RENO_UNITS=[{id:'h88-eg',label:'EG (in Renovierung)',cap:0,addr:'Harrisleer Straße 88',owner:'PSA Immobilien',reno:true}];
+RENO_UNITS.forEach(u=>UNIT[u.id]=u);
 // Frühere Etagenbezeichnungen, damit ältere Rechnungen weiter erkannt werden
 const UNIT_ALIAS={'h88-dg':['dg']};
 let ownerSel='all';
@@ -4103,7 +4107,7 @@ function renderCosts(){
   $('#btn-conew').hidden=$('#btn-clean').hidden=!canWrite||!finReady;
   if(!finReady){box.replaceChildren(el('div',{class:'notice'},el('b',{text:'Noch ein Datenbank-Schritt nötig. '}),'Bitte die Datei 20_kosten_liquiditaet.sql einmal im Supabase SQL Editor ausführen.'));return}
   const m0=TODAY.slice(0,7)+'-01';
-  const units=SU();
+  const units=[...SU(),...RENO_UNITS.filter(u=>inScope(u.id))].sort((a,b)=>UNITS.concat(RENO_UNITS).indexOf(a)-UNITS.concat(RENO_UNITS).indexOf(b));
   const rows=units.map(u=>{const c=unitCosts(u.id,m0),p=unitPerf(u.id,m0);return{u,c,p,res:p.perMonth-c.total}});
   const general=costs.filter(c=>!c.unit_id&&!c.building&&costInScope(c));
   const genM=general.reduce((t,c)=>t+costPerMonth(c,m0),0);
@@ -4131,11 +4135,11 @@ function renderCosts(){
       const be=r.p.perNight&&r.c.total?r.c.total/r.p.perNight:null;
       const tr=el('tr',{tabindex:'0',onclick:()=>openUnitCosts(r.u.id),onkeydown:e=>{if(e.key==='Enter')openUnitCosts(r.u.id)}},
         el('td',{},el('div',{text:r.u.label}),r.c.shared?el('div',{class:'s',text:'inkl. '+eur2(r.c.shared)+' anteilige Hauskosten'}):null),
-        el('td',{class:'r num',text:String(r.u.cap)}),
+        el('td',{class:'r num',text:r.u.reno?'–':String(r.u.cap)}),
         ...cats.map(k=>el('td',{class:'r num',text:fmtE(r.c.by[k])})),
         el('td',{class:'r num',text:fmtE(other)}),
         el('td',{class:'r num b',text:r.c.total?eur(r.c.total):'keine erfasst'}),
-        el('td',{class:'r num',text:r.c.total?eur2(r.c.total/r.u.cap/30.42):'–'}),
+        el('td',{class:'r num',text:r.c.total&&r.u.cap?eur2(r.c.total/r.u.cap/30.42):'–'}),
         el('td',{class:'r num',text:r.p.perMonth?eur(r.p.perMonth):'–'}),
         el('td',{class:'r num '+(r.c.total||r.p.perMonth?(r.res>=0?'pos':'neg'):''),text:r.c.total||r.p.perMonth?(r.res>=0?'+':'−')+eur(Math.abs(r.res)):'–'}),
         el('td',{class:'r'},be==null?el('span',{class:'s',text:'–'}):el('div',{},el('span',{class:'num',text:Math.ceil(be)+' Nächte'}),el('div',{class:'s',text:'bisher Ø '+Math.round(r.p.nightsPerMonth)+' belegt'}))));
@@ -4193,7 +4197,7 @@ function openCostEdit(id,preset={}){
   editing={id:null,cost:true};
   const f=(id,lbl,input,hint)=>el('div',{class:'field'},el('label',{for:id,text:lbl}),input,hint?el('div',{class:'hint',text:hint}):null);
   const where=el('select',{id:'co-where'},el('option',{value:'',text:'Allgemein (keiner Wohnung zugeordnet)'}),
-    ...allowedBuildings().map(b=>el('optgroup',{label:b.name},...(b.units.length>1?[el('option',{value:'b:'+b.name,text:'Ganzes Haus (auf '+b.units.length+' Wohnungen verteilt)'})]:[]),...b.units.map(([u,l])=>el('option',{value:'u:'+u,text:l==='Wohnung'?b.name:l})))));
+    ...allowedBuildings().map(b=>el('optgroup',{label:b.name},...(b.units.length>1?[el('option',{value:'b:'+b.name,text:'Ganzes Haus (auf '+b.units.length+' Wohnungen verteilt)'})]:[]),...b.units.map(([u,l])=>el('option',{value:'u:'+u,text:l==='Wohnung'?b.name:l})),...RENO_UNITS.filter(u=>u.addr===b.name).map(u=>el('option',{value:'u:'+u.id,text:u.label})))));
   where.value=d.unit_id?'u:'+d.unit_id:d.building?'b:'+d.building:'';
   const ownSel=el('select',{id:'co-owner'},...myOwners.map(o=>el('option',{value:o,text:o})));ownSel.value=d.owner;
   const ownField=f('co-owner','Eigentümer',ownSel);
@@ -4261,8 +4265,10 @@ function openCleaning(){
       const r=st.rate*(1+st.sur/100);eff.textContent='= '+eur2(r)+' je Stunde inkl. Nebenkosten';
       let H=0,T=0;units.forEach(u=>{const h=+st.h[u.id]||0;H+=h;T+=h*r;cells[u.id].textContent=h?eur2(h*r):'–'});
       const pers=costs.filter(c=>costInScope(c)&&c.category==='personal'&&!c.unit_id).reduce((t,c)=>t+costPerMonth(c,m0),0);
+      const bud=+fs.clean_budget||0,budH=st.rate?bud/st.rate:0;
       sumEl.replaceChildren(el('div',{},el('small',{text:'Stunden / Monat'}),el('b',{class:'num',text:H.toLocaleString('de-DE',{maximumFractionDigits:1})})),
         el('div',{},el('small',{text:'Reinigungskosten / Monat'}),el('b',{class:'num',text:eur2(T)})),
+        bud?el('div',{class:Math.abs(H-budH)<.5?'':'cl-off'},el('small',{text:'Laut Lohnabrechnung'}),el('b',{class:'num',text:budH.toLocaleString('de-DE',{maximumFractionDigits:1})+' Std.'}),el('span',{class:'cl-note',text:eur(bud)+' Reinigungslohn · '+(Math.abs(H-budH)<.5?'alles verteilt':(budH-H>0?'noch '+(budH-H).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. offen':(H-budH).toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. zu viel'))})):null,
         pers?el('div',{},el('small',{text:'Personal (allgemein) erfasst'}),el('b',{class:'num',text:eur2(pers)})):null)};
     const rows=BUILDINGS.filter(b=>b.units.some(u=>units.find(x=>x.id===u[0]))).map(b=>el('div',{class:'cl-bld'},el('div',{class:'cl-bn',text:b.name}),
       ...b.units.filter(u=>units.find(x=>x.id===u[0])).map(([uid,label])=>{
@@ -4345,7 +4351,8 @@ function liqPlan(){
   const dayNow=+TODAY.slice(8,10);
   costs.filter(costInScope).forEach(c=>R.forEach((r,ix)=>{const v=costInMonth(c,r.ms);if(!v)return;if(ix===0&&c.interval!=='once'&&(+c.due_day||1)<dayNow)return;r.cost+=v;r.items.push([c,v])}));
   // 5) Steuern: Umsatzsteuer und Beherbergungsabgabe der Einnahmen, abgeführt im Folgemonat (Vorsteuer nicht abgezogen)
-  if(liqTax)R.forEach((r,ix)=>{if(ix<11)R[ix+1].tax+=r.vatIn+r.lodge});
+  // Umsatzsteuer: bisher praktisch keine Zahllast (Vorsteuer gleicht aus) – daher nur die Beherbergungsabgabe
+  if(liqTax)R.forEach((r,ix)=>{if(ix<11)R[ix+1].tax+=r.lodge});
   // Kontostand
   const owners=myOwners.filter(o=>ownerSel==='all'||ownerSel===o);
   const bal=owners.map(o=>finSet[o]).filter(x=>x&&x.balance!=null);
@@ -4370,7 +4377,7 @@ function renderLiquidity(){
   const kp=el('div',{class:'kpis fin-kpis'},
     card('Kontostand',P.hasBal?eur(P.start):'nicht eingetragen',P.hasBal?(balDates.length?'Stand '+fmt(balDates[0])+(stale?' – bitte aktualisieren':''):''):'unten eintragen, dann rechnet die Vorschau weiter',stale?'warnc':''),
     card('Einnahmen 12 Monate',eur(sumIn),liqProg?'offene Rechnungen, Buchungen und Prognose':'offene Rechnungen und feste Buchungen'),
-    card('Ausgaben 12 Monate',eur(sumOut),'Kosten'+(liqTax?' und Steuern/Abgaben':'')+' · Ø '+eur(monthlyCost)+' Kosten/Monat'),
+    card('Ausgaben 12 Monate',eur(sumOut),'Kosten'+(liqTax?' und Beherbergungsabgabe':'')+' · Ø '+eur(monthlyCost)+' Kosten/Monat'),
     P.hasBal?card('Tiefster Kontostand',eur(low.bal),L(low.ms)+(P.reserve?' · Reserve '+eur(P.reserve):''),low.bal<0?'neg':low.bal<P.reserve?'warnc':'pos')
       :card('Überschuss 12 Monate',(sumIn-sumOut>=0?'+':'−')+eur(Math.abs(sumIn-sumOut)),'Einnahmen minus Ausgaben',sumIn-sumOut>=0?'pos':'neg'));
   // Diagramm (SVG): Einnahmen- und Ausgabenbalken je Monat, Linie = Kontostand
@@ -4389,17 +4396,17 @@ function renderLiquidity(){
     const hit=S('rect',{x:pl+ix*cw,y:pt,width:cw,height:H-pt-pb,class:'hit',tabindex:'0'});
     const tip=e=>showTip(e,[el('div',{text:L(r.ms)+(ix===0?' (ab heute)':'')}),el('b',{text:'Überschuss '+(r.net>=0?'+':'−')+eur(Math.abs(r.net))}),
       el('div',{text:'Einnahmen '+eur(r.in)+' (Rechnungen '+eur(r.inv)+' · gebucht '+eur(r.bk)+(liqProg?' · Prognose '+eur(r.prog):'')+')'}),
-      el('div',{text:'Ausgaben '+eur(r.out)+' (Kosten '+eur(r.cost)+(liqTax?' · Steuern '+eur(r.tax):'')+')'}),
+      el('div',{text:'Ausgaben '+eur(r.out)+' (Kosten '+eur(r.cost)+(liqTax?' · Beherbergungsabgabe '+eur(r.tax):'')+')'}),
       P.hasBal?el('div',{text:'Kontostand Ende '+MONTHS[+r.ms.slice(5,7)-1]+': '+eur(r.bal)}):null].filter(Boolean));
     hit.addEventListener('mouseenter',tip);hit.addEventListener('focus',tip);hit.addEventListener('mouseleave',hideTip);hit.addEventListener('blur',hideTip);svg.append(hit)});
   if(P.reserve)svg.append(S('line',{x1:pl,x2:W-pr,y1:Y(P.reserve),y2:Y(P.reserve),class:'res'}));
   if(P.hasBal){const pts=[[pl,Y(P.start)],...R.map((r,ix)=>[pl+(ix+1)*cw,Y(r.bal)])];
     svg.append(S('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'bal'}));pts.forEach(([x,y],ix)=>svg.append(S('circle',{cx:x,cy:y,r:ix?4:3.5,class:'balp'+(ix&&R[ix-1].bal<0?' neg':'')})))}
   const lg=(c,t)=>el('span',{},el('i',{class:c}),t);
-  const legend=el('div',{class:'st-legend lq-legend'},lg('c-inv','offene Rechnungen'),lg('c-bk','gebuchte Nächte'),liqProg?lg('c-prog','Prognose'):null,lg('c-cost','Kosten'),liqTax?lg('c-tax','Steuern & Abgaben'):null,P.hasBal?lg('c-bal','Kontostand (Monatsende)'):null,P.reserve?lg('c-res','Mindestreserve'):null);
+  const legend=el('div',{class:'st-legend lq-legend'},lg('c-inv','offene Rechnungen'),lg('c-bk','gebuchte Nächte'),liqProg?lg('c-prog','Prognose'):null,lg('c-cost','Kosten'),liqTax?lg('c-tax','Beherbergungsabgabe'):null,P.hasBal?lg('c-bal','Kontostand (Monatsende)'):null,P.reserve?lg('c-res','Mindestreserve'):null);
   // Tabelle
   const th=t=>el('th',{class:'r',text:t});
-  const tbl=el('table',{class:'lq-tbl'},el('thead',{},el('tr',{},el('th',{text:'Monat'}),th('Offene Rechnungen'),th('Gebuchte Nächte'),liqProg?th('Prognose'):null,th('Kosten'),liqTax?th('Steuern & Abgaben'):null,th('Überschuss'),P.hasBal?th('Kontostand'):null)),
+  const tbl=el('table',{class:'lq-tbl'},el('thead',{},el('tr',{},el('th',{text:'Monat'}),th('Offene Rechnungen'),th('Gebuchte Nächte'),liqProg?th('Prognose'):null,th('Kosten'),liqTax?th('Beherb.-Abgabe'):null,th('Überschuss'),P.hasBal?th('Kontostand'):null)),
     el('tbody',{},...R.map((r,ix)=>el('tr',{onclick:()=>openLiqMonth(r,ix)},el('td',{text:L(r.ms)+(ix===0?' (ab heute)':'')}),
       el('td',{class:'r num',text:r.inv?eur(r.inv):'–'}),el('td',{class:'r num',text:r.bk?eur(r.bk):'–'}),liqProg?el('td',{class:'r num',text:r.prog?eur(r.prog):'–'}):null,
       el('td',{class:'r num',text:r.cost?'−'+eur(r.cost):'–'}),liqTax?el('td',{class:'r num',text:r.tax?'−'+eur(r.tax):'–'}):null,
@@ -4425,7 +4432,7 @@ function renderLiquidity(){
   box.replaceChildren(kp,...warn,
     el('div',{class:'panel lq-chart'},el('header',{},el('h2',{text:'Vorschau 12 Monate'}),el('span',{text:liqProg?'inkl. Prognose':'nur gesicherte Einnahmen'})),legend,svg),
     el('div',{class:'tbl-wrap',style:'margin-top:16px'},tbl),
-    el('p',{class:'ro-note',text:'So wird gerechnet: Offene Rechnungen (aus dem Tool) zählen im Monat ihrer Fälligkeit, überfällige im laufenden Monat. Gebuchte Nächte = bestätigte Buchungen ab heute, die noch nicht abgerechnet sind, brutto mit 7 % USt.'+(P.openEnded?' '+P.openEnded+' Buchung'+(P.openEnded>1?'en':'')+' ohne Abreise zählen nur bis Monatsende.':'')+' Prognose = erwarteter, noch nicht gebuchter Umsatz aus dem Forecast. Kosten laut Menü „Kosten“; im laufenden Monat nur, was noch nicht fällig war. Steuern & Abgaben = Umsatzsteuer und Beherbergungsabgabe der Einnahmen, abgeführt im Folgemonat (ohne Abzug der Vorsteuer, also eher vorsichtig gerechnet). Aus Zervant importierte Rechnungen haben keinen Zahlungsstatus und sind nicht enthalten.'}),
+    el('p',{class:'ro-note',text:'So wird gerechnet: Offene Rechnungen (aus dem Tool) zählen im Monat ihrer Fälligkeit, überfällige im laufenden Monat. Gebuchte Nächte = bestätigte Buchungen ab heute, die noch nicht abgerechnet sind, brutto mit 7 % USt.'+(P.openEnded?' '+P.openEnded+' Buchung'+(P.openEnded>1?'en':'')+' ohne Abreise zählen nur bis Monatsende.':'')+' Prognose = erwarteter, noch nicht gebuchter Umsatz aus dem Forecast. Kosten laut Menü „Kosten“; im laufenden Monat nur, was noch nicht fällig war. Beherbergungsabgabe = Abgabe aus den offenen Rechnungen, an die Stadt abgeführt im Folgemonat. Umsatzsteuer ist nicht eingeplant, weil bisher kaum Zahllast entstand (Vorsteuer gleicht aus); echte Zahlungen ans Finanzamt als Kostenposten „Steuern & Abgaben“ eintragen. Aus Zervant importierte Rechnungen haben keinen Zahlungsstatus und sind nicht enthalten.'}),
     el('div',{class:'ov-grid',style:'margin-top:16px'},balPanel));
 }
 function openLiqMonth(r,ix){
@@ -4439,7 +4446,7 @@ function openLiqMonth(r,ix){
     el('ul',{class:'rows'},...inv.map(i=>li((i.customer||'Kunde')+' · Nr. '+i.number,invStatus(i).label,eur2(+i.total))),r.bk?li('Gebuchte, noch nicht abgerechnete Nächte','brutto, geschätzt aus den Buchungspreisen',eur2(r.bk)):null,r.prog?li('Prognose','erwarteter Umsatz ohne feste Buchung',eur2(r.prog)):null),
     el('h4',{class:'lq-h',text:'Ausgaben · '+eur(r.out)}),
     el('ul',{class:'rows'},...r.items.sort((a,b)=>b[1]-a[1]).map(([c,v])=>li((c.label||COST_CATS[c.category])+' · '+costWhere(c),COST_CATS[c.category]+(c.due_day?' · fällig am '+c.due_day+'.':''),'−'+eur2(v))),
-      r.tax?li('Umsatzsteuer & Beherbergungsabgabe','aus den Einnahmen des Vormonats (geschätzt)','−'+eur2(r.tax)):null)),
+      r.tax?li('Beherbergungsabgabe','aus den offenen Rechnungen des Vormonats','−'+eur2(r.tax)):null)),
     el('footer',{},el('span',{class:'grow'}),el('button',{class:'btn',onclick:closeDrawer},'Schließen')),'wide');
 }
 
