@@ -86,6 +86,17 @@ td.b{font-weight:600}
 .co-tbl td:first-child{min-width:190px}.co-tbl td:first-child .s{white-space:nowrap}
 .co-tbl tr.co-bld td{background:var(--sunk);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 12px;cursor:default}
 .co-tbl tr.co-bld:hover{background:none}
+.co-tbl tr.co-grp td{padding:9px 12px}
+.co-gh{display:flex;align-items:baseline;gap:8px}
+.co-car{display:inline-block;width:12px;color:var(--muted);font-size:11px;transition:transform .15s}
+.co-grp.open .co-car{transform:rotate(90deg)}
+.co-cnt{font-size:12px;color:var(--faint)}
+.co-gbar{height:4px;background:var(--sunk);border-radius:2px;margin:6px 0 4px 20px;max-width:340px;overflow:hidden}
+.co-gbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
+.co-names{margin-left:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+.co-tbl tr.co-item td{padding:6px 12px 6px 44px;font-size:13px;border-bottom:1px solid var(--line-soft)}
+.co-tbl tr.co-item td.r{padding-left:12px}
+.co-tbl tr.co-item{background:rgba(255,255,255,.02)}
 .co-tbl tr.co-sumrow td{font-weight:700;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:default}
 .co-tbl tfoot td,.lq-tbl tfoot td{font-weight:700;border-top:1px solid var(--line);padding:10px 12px}
 .co-tips{list-style:none;margin:0;padding:6px 0}
@@ -4056,6 +4067,7 @@ const normTitle=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim();
 // Testphase: Menüs „Kosten“ und „Liquidität“ vorerst nur für Mitglieder mit Bearbeitungsrechten. Zum Freigeben auf true setzen.
 const FIN_FOR_ALL=false;
 const finVisible=()=>FIN_FOR_ALL||canWrite;
+let coOpen=new Set();
 let costs=[],finSet={},finReady=false,liqProg=false,liqTax=true;
 try{liqProg=localStorage.getItem('mafl-liq-prog')==='1';liqTax=localStorage.getItem('mafl-liq-tax')!=='0'}catch(e){}
 const COST_CATS={miete:'Miete',strom:'Strom',internet:'Internet',reinigung:'Reinigung',personal:'Personal',steuern:'Steuern & Abgaben',muell:'Müll',nebenkosten:'Nebenkosten',rundfunk:'Rundfunkbeitrag',versicherung:'Versicherung',wasche:'Wäsche & Verbrauch',software:'Portale & Software',beratung:'Steuerberatung',instandhaltung:'Instandhaltung & Material',finanzierung:'Darlehen (Zins & Tilgung)',bank:'Bankgebühren',sonstiges:'Sonstiges'};
@@ -4079,6 +4091,8 @@ function costPerMonth(c,ms){
   const vf=c.valid_from.slice(0,7)+'-01';if(ms<vf||(c.valid_to&&ms>c.valid_to.slice(0,7)+'-01'))return 0;
   return c.interval==='monthly'?c.amount:c.interval==='quarterly'?c.amount/3:c.interval==='yearly'?c.amount/12:0;
 }
+// Monatswert eines Postens; beginnt er erst in den nächsten 12 Monaten (z. B. Jahresbeitrag im Januar), zählt er schon mit
+const costNorm=(c,m0)=>{const vf=c.valid_from.slice(0,7)+'-01';return costPerMonth(c,vf>m0&&vf<addMonths(m0,12)?vf:m0)};
 const costOwner=c=>c.unit_id?UNIT[c.unit_id]?.owner||c.owner:c.owner;
 const costInScope=c=>{const o=costOwner(c);return allowedOwner(o)&&(ownerSel==='all'||ownerSel===o)};
 const bldUnits=name=>BUILDINGS.find(b=>b.name===name)?.units.map(u=>u[0])||[];
@@ -4111,10 +4125,10 @@ function renderCosts(){
   const units=[...SU(),...RENO_UNITS.filter(u=>inScope(u.id))].sort((a,b)=>UNITS.concat(RENO_UNITS).indexOf(a)-UNITS.concat(RENO_UNITS).indexOf(b));
   const rows=units.map(u=>{const c=unitCosts(u.id,m0),p=unitPerf(u.id,m0);return{u,c,p,res:p.perMonth-c.total}});
   const general=costs.filter(c=>!c.unit_id&&!c.building&&costInScope(c));
-  const genM=general.reduce((t,c)=>t+costPerMonth(c,m0),0);
+  const genM=general.reduce((t,c)=>t+costNorm(c,m0),0);
   const unitsM=rows.reduce((t,r)=>t+r.c.total,0), totM=unitsM+genM;
   const revM=rows.reduce((t,r)=>t+r.p.perMonth,0);
-  const byCat={};rows.forEach(r=>Object.entries(r.c.by).forEach(([k,v])=>byCat[k]=(byCat[k]||0)+v));general.forEach(c=>{const v=costPerMonth(c,m0);if(v)byCat[c.category]=(byCat[c.category]||0)+v});
+  const byCat={};rows.forEach(r=>Object.entries(r.c.by).forEach(([k,v])=>byCat[k]=(byCat[k]||0)+v));general.forEach(c=>{const v=costNorm(c,m0);if(v)byCat[c.category]=(byCat[c.category]||0)+v});
   const once=costs.filter(c=>costInScope(c)&&c.interval!=='monthly'&&c.valid_from>=m0&&c.valid_from<addMonths(m0,12)&&(c.interval==='once'));
   const beds=rows.filter(r=>r.c.total>0).reduce((t,r)=>t+r.u.cap,0);
   const card=(lbl,val,sub,cls)=>el('div',{class:'kpi'},el('div',{class:'lbl',text:lbl}),el('div',{class:'val'+(cls?' '+cls:''),text:val}),el('div',{class:'sub',text:sub}));
@@ -4152,9 +4166,25 @@ function renderCosts(){
   tb.append(el('tr',{class:'co-sumrow'},el('td',{text:'Summe Wohnungen'}),el('td',{class:'r num',text:String(beds),title:'Betten in Wohnungen mit erfassten Kosten'}),...cats.map(k=>el('td',{class:'r num',text:fmtE(ubC[k])})),
     el('td',{class:'r num',text:fmtE(unitsM-cats.reduce((t,k)=>t+(ubC[k]||0),0))}),el('td',{class:'r num b',text:eur(unitsM)}),el('td',{class:'r num',text:beds?eur2(unitsM/beds):'–'}),el('td',{class:'r num',text:beds?eur2(unitsM/beds/30.42):'–'}),
     el('td',{class:'r num',text:eur(revM)}),el('td',{class:'r num '+(revM-unitsM>=0?'pos':'neg'),text:pm(revM-unitsM)}),el('td')));
-  if(general.length)tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'13',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'})),
-    ...general.map(c=>el('tr',{tabindex:'0',onclick:()=>openCostEdit(c.id)},el('td',{colspan:'6'},el('div',{text:c.label||COST_CATS[c.category]}),el('div',{class:'s',text:COST_CATS[c.category]+' · '+COST_INT[c.interval]+(c.interval!=='monthly'?' '+eur2(c.amount):'')})),
-      el('td',{class:'r num b',text:eur(costPerMonth(c,m0))}),el('td',{colspan:'5'}))));
+  // Allgemeine Kosten: je Kostenart eine Zeile, aufklappbar
+  if(general.length){
+    const groups={};general.forEach(c=>{const v=costNorm(c,m0);if(!v&&!costInMonth(c,m0)&&c.valid_from<=m0)return;(groups[c.category]=groups[c.category]||[]).push([c,v])});
+    const gl=Object.entries(groups).map(([k,it])=>({k,it:it.sort((a,b)=>b[1]-a[1]),sum:it.reduce((t,x)=>t+x[1],0)})).sort((a,b)=>b.sum-a.sum);
+    tb.append(el('tr',{class:'co-bld'},el('td',{colspan:'7',text:'Allgemeine Kosten (keiner Wohnung zugeordnet)'}),el('td',{class:'r',text:eur(genM)}),el('td',{class:'r',text:beds?eur2(genM/beds):''}),el('td',{colspan:'4'})));
+    gl.forEach(g=>{
+      const open=coOpen.has(g.k);
+      const names=g.it.map(([c])=>(c.label||COST_CATS[c.category]).replace(/^Verwaltung · /,'')).filter(n=>n!==COST_CATS[g.k]);
+      const tr=el('tr',{class:'co-grp'+(open?' open':''),tabindex:'0','aria-expanded':String(open),onclick:()=>{open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()},onkeydown:e=>{if(e.key==='Enter'){open?coOpen.delete(g.k):coOpen.add(g.k);renderCosts()}}},
+        el('td',{colspan:'7'},el('div',{class:'co-gh'},el('span',{class:'co-car',text:'▸'}),el('b',{text:COST_CATS[g.k]||g.k}),el('span',{class:'co-cnt',text:g.it.length+(g.it.length===1?' Posten':' Posten')})),
+          el('div',{class:'co-gbar'},el('i',{style:'width:'+(genM?Math.max(2,g.sum/genM*100):0)+'%'})),
+          open||!names.length?null:el('div',{class:'s co-names',text:names.join(' · ')})),
+        el('td',{class:'r num b',text:eur(g.sum)}),el('td',{class:'r num',text:beds?eur2(g.sum/beds):'–'}),el('td',{class:'r num s',text:genM?Math.round(g.sum/genM*100)+' %':''}),el('td',{colspan:'3'}));
+      tb.append(tr);
+      if(open)g.it.forEach(([c,v])=>tb.append(el('tr',{class:'co-item',tabindex:'0',onclick:()=>canWrite&&openCostEdit(c.id)},
+        el('td',{colspan:'7'},el('span',{text:c.label||COST_CATS[c.category]}),el('span',{class:'s',text:'  '+COST_INT[c.interval]+(c.interval!=='monthly'?' · '+eur2(c.amount)+(c.interval==='once'?' im '+MONTHS[+c.valid_from.slice(5,7)-1]:''):'')+(c.note?' · '+c.note:'')})),
+        el('td',{class:'r num',text:v?eur(v):'–'}),el('td',{colspan:'5'}))));
+    });
+  }
   const tf=el('tfoot',{},el('tr',{},el('td',{text:'Gesamt inkl. allgemeiner Kosten',colspan:'7'}),el('td',{class:'r num b',text:eur(totM)}),
     el('td',{class:'r num',text:beds?eur2(totM/beds):'–',title:'alle Kosten je vermietbarem Bett'}),el('td',{class:'r num',text:beds?eur2(totM/beds/30.42):'–'}),el('td',{class:'r num',text:eur(revM)}),
     el('td',{class:'r num '+(revM-totM>=0?'pos':'neg'),text:pm(revM-totM)}),el('td')));
