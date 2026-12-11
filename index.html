@@ -4144,7 +4144,10 @@ function unitPerf(uid,m0){
   const rev=inv.reduce((t,i)=>t+invNet(i),0);
   const first=[...invoices.filter(i=>i.unit_id===uid&&i.invoice_date).map(i=>i.invoice_date),...bookings.filter(b=>b.unitId===uid).map(b=>b.start)].sort()[0];
   const months=first?Math.max(1,Math.min(12,mIdx(m0)-mIdx(first.slice(0,7)+'-01'))):12;
-  const nights=bookings.filter(b=>b.unitId===uid&&b.state!=='reserved').reduce((t,b)=>t+nightsIn(b,maxD(from,first||from),m0),0);
+  // belegte Nächte der Wohnung: Zeiträume zusammengefasst, damit parallele Buchungen (mehrere Firmen gleichzeitig) nicht doppelt zählen
+  const lo=maxD(from,first||from);
+  const iv=bookings.filter(b=>b.unitId===uid&&b.state!=='reserved').map(b=>[maxD(b.start,lo),minD(endOf(b),m0)]).filter(([a,e])=>e>a).sort((x,y)=>x[0]<y[0]?-1:1);
+  let nights=0,ce=null;iv.forEach(([a,e])=>{if(ce&&a<ce){if(e>ce){nights+=diff(ce,e);ce=e}}else{nights+=diff(a,e);ce=e}});
   return{rev,months,perMonth:rev/months,nights,perNight:nights?rev/nights:0,nightsPerMonth:nights/months};
 }
 
